@@ -1,5 +1,5 @@
 from products.product import *
-from maths.maths import compute_degree_of_truth
+from maths.maths import FuzzyLogicSmoothingType, compute_degree_of_truth
 from request_interface.request_types import AtomicRequestType, AtomicRequest
 from collections import defaultdict
 
@@ -22,6 +22,7 @@ class BinaryOption(Product):
         )
         self.maturity = torch.tensor([maturity], dtype=FLOAT,device=device)
         self.strike = torch.tensor([strike], dtype=FLOAT,device=device)
+        self.smoothing_eps = 1.0
         self.option_type = option_type
         self.payment_amount = torch.tensor([payment_amount], dtype=FLOAT,device=device)
         self.product_timeline=torch.tensor([maturity], dtype=FLOAT,device=device)
@@ -35,11 +36,18 @@ class BinaryOption(Product):
     # Operator overloading of the payoff computation method
     # This method computes the payoff of a binary option based on the option type    
     def payoff(self, spots, model):
-        is_strike_above_barrier = compute_degree_of_truth(spots - self.strike,True,1)
-        if self.option_type == OptionType.CALL:
-            return self.payment_amount*is_strike_above_barrier
-        else:
-            return self.payment_amount*(1-is_strike_above_barrier)
+        # Keep the existing linear indicator outside Hessian runs.
+        in_the_money = compute_degree_of_truth(
+            spots - self.strike,
+            eps=self.smoothing_eps,
+            smoothing_type=(
+                self.smoothing_type if self.requires_fuzzy_logic
+                else FuzzyLogicSmoothingType.SYMMETRIC_LINEAR
+            ),
+        )
+        if self.option_type == OptionType.PUT:
+            in_the_money = 1 - in_the_money
+        return self.payment_amount * in_the_money
 
     # Black-Scholes closed-form pricing for European options (see chapter 1)
     def compute_pv_analytically(self, model):

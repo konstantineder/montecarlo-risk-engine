@@ -109,6 +109,20 @@ Present value and corresponding sensitivities for various spots and maturities:
 
 ---
 
+### Second-Order Greeks for a European Call
+
+On each Black–Scholes path, the call payoff is piecewise linear in the initial spot. Differentiating twice gives zero Gamma almost everywhere, missing the change in slope as paths cross the strike. In this [benchmark](tests/pv_tests/pv_second_derivatives.py), [`fuzzy_max`](src/maths/maths.py) integrates a smooth Gaussian exercise indicator within one unit of the strike (ε = 1). The payoff stays exact outside that band.
+
+With `differentiate=True`, `controller.compute_higher_derivatives()` enables a second AAD pass to compute **Gamma**, **Vanna** and **Vomma** from the simulated price. Each scenario uses one million paths for a two-year call with strike 100 and a 5% rate.
+
+![At 30% volatility, Monte Carlo AAD estimates of Gamma, Vanna and Vomma follow the Black–Scholes curves as spot varies from 10 to 300.](docs/img/european_call_greeks_spot.png)
+
+Across 30 spot prices and 30 volatilities, normalized RMSE ranges from **1.87% for Vanna** to **4.22% for Vomma**. We normalize each Greek’s root mean square error by the root mean square of its Black–Scholes values.
+
+![Monte Carlo AAD versus Black–Scholes across 900 scenarios, with normalized errors of 3.10% for Gamma, 1.87% for Vanna and 4.22% for Vomma.](docs/img/european_call_greeks_grid.png)
+
+---
+
 ### Exposure Profiles
 
 Expected and potential future exposure for a bermudan swaption:

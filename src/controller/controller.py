@@ -252,6 +252,11 @@ class SimulationController:
 
     def compute_higher_derivatives(self):
         """Enable computation of second order derivatives."""
+        if not self.differentiate:
+            raise RuntimeError(
+                "Differentiation needs to be activated if higher order "
+                "sensitivities should be calculated."
+            )
         self.requires_higher_order_derivatives=True
 
     def perform_prepocessing(self, request_interface : RequestInterface):
@@ -663,6 +668,10 @@ class SimulationController:
     def run_simulation(self) -> SimulationResults:
         """Perform entire simulation to simulate metric outputs."""
         t0 = time.perf_counter()
+        # A product may be reused by controllers with different derivative orders.
+        for product in self.products:
+            product.requires_fuzzy_logic = self.requires_higher_order_derivatives
+
         # Instatiate request interface to index, collect and solve requests by the model
         request_interface = RequestInterface(self.model)
 

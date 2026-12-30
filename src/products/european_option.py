@@ -1,8 +1,9 @@
 from products.product import *
+from maths.maths import fuzzy_max
 from math import pi
 from request_interface.request_types import AtomicRequestType, AtomicRequest
 from collections import defaultdict
-from typing import Sequence, List, Optional, Dict, Any
+from typing import List
 from models.model import Model
 from models.black_scholes import BlackScholesModel
 from models.black_scholes_multi import BlackScholesMulti
@@ -33,6 +34,7 @@ class EuropeanOption(Product):
         )
         self.exercise_date = torch.tensor([exercise_date], dtype=FLOAT,device=device)
         self.strike = torch.tensor([strike], dtype=FLOAT,device=device)
+        self.smoothing_eps = 1.0
         self.option_type = option_type
         self.product_timeline=torch.tensor([exercise_date], dtype=FLOAT,device=device)
         self.modeling_timeline=self.product_timeline
@@ -42,17 +44,13 @@ class EuropeanOption(Product):
         self.numeraire_requests={0: AtomicRequest(AtomicRequestType.NUMERAIRE,exercise_date)}
         self.underlying_requests={0: underlying.generate_underlying_requests_for_date(exercise_date)}
 
-    def payoff(
-        self, 
-        spots: Sequence[torch.Tensor], 
-        model: Model
-    ):
-        
-        zero = torch.tensor([0.0], dtype=FLOAT, device=device)
-        if self.option_type == OptionType.CALL:
-            return torch.maximum(spots - self.strike, zero)
-        else:
-            return torch.maximum(self.strike - spots, zero)
+    def payoff(self, spots: torch.Tensor, model: Model):
+        intrinsic = spots - self.strike if self.option_type == OptionType.CALL else self.strike - spots
+        return fuzzy_max(
+            intrinsic,
+            eps=self.smoothing_eps if self.requires_fuzzy_logic else None,
+            smoothing_type=self.smoothing_type,
+        )
 
     def compute_normalized_cashflows(
         self, 

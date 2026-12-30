@@ -5,6 +5,7 @@ import torch
 
 from common.enums import SimulationScheme
 from controller.controller import SimulationController
+from maths.maths import compute_degree_of_truth, fuzzy_max
 from products.netting_set import NettingSet
 from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
@@ -31,6 +32,7 @@ def analytical_hessian(
     sigma: float,
     maturity: float,
     strike: float,
+    option_type: OptionType = OptionType.CALL,
 ):
     strike_tensor = torch.tensor(strike, dtype=torch.float64)
     maturity_tensor = torch.tensor(maturity, dtype=torch.float64)
@@ -50,7 +52,10 @@ def analytical_hessian(
             torch.tensor(0.0, dtype=torch.float64),
             torch.tensor(1.0, dtype=torch.float64),
         )
-        return spot_x * norm.cdf(d1) - strike_tensor * torch.exp(-rate_x * maturity_tensor) * norm.cdf(d2)
+        discounted_strike = strike_tensor * torch.exp(-rate_x * maturity_tensor)
+        if option_type == OptionType.PUT:
+            return discounted_strike * norm.cdf(-d2) - spot_x * norm.cdf(-d1)
+        return spot_x * norm.cdf(d1) - discounted_strike * norm.cdf(d2)
 
     hessian = torch.autograd.functional.hessian(pv_fn, params)
     return {
@@ -106,3 +111,109 @@ def test_controller_analytical_pv_second_derivatives_match_formula():
         rel=1e-9,
         abs=1e-9,
     )
+
+
+@pytest.mark.parametrize("spot, option_type", [
+    (100.0, OptionType.CALL),
+    (120.0, OptionType.CALL),
+    (120.0, OptionType.PUT),
+])
+def test_numerical_pv_hessian_matches_formula(spot, option_type, monkeypatch):
+    model = BlackScholesModel(0.0, spot, 0.05, 0.3)
+    product = EuropeanOption(Equity("id"), 2.0, 100.0, option_type)
+    controller = SimulationController(
+        netting_sets=[NettingSet(name="option", products=[product])],
+        model=model,
+        risk_metrics=RiskMetrics(metrics=[PVMetric()]),
+        num_paths_mainsim=1_000_000,
+        num_paths_presim=0,
+        num_steps=1,
+        simulation_scheme=SimulationScheme.ANALYTICAL,
+        differentiate=True,
+    )
+    controller.compute_higher_derivatives()
+    price = product.compute_pv_analytically(model)
+    gradient = torch.autograd.grad(price, model.get_model_params())
+    expected = analytical_hessian(spot, 0.05, 0.3, 2.0, 100.0, option_type)
+
+    def reject_analytic_price(*args, **kwargs):
+        pytest.fail("Numerical PV must use simulated paths")
+
+    monkeypatch.setattr(product, "_compute_black_scholes_price", reject_analytic_price)
+    results = controller.run_simulation()
+    error = results.get_mc_error("option", "pv", evaluation_idx=0)
+    assert error > 0
+    assert results.get_results("option", "pv", evaluation_idx=0) == pytest.approx(
+        price.item(), abs=5 * error
+    )
+    first = results.get_derivatives("option", "pv", evaluation_idx=0)
+    for param, value in zip(PARAM_ORDER, gradient):
+        assert float(first[param]) == pytest.approx(value.item(), rel=0.02)
+
+    # Only paths inside the strike band contribute to the payoff curvature.
+    # For the rate Hessian, the curvature term scales as (spot * maturity)^2
+    # and can largely cancel the discounting terms.
+    abs_tol = {
+        ("spot", "volatility"): 0.005,
+        ("volatility", "volatility"): 0.6,
+        ("rate", "rate"): 0.025 * (spot * 2.0) ** 2 * expected["spot"]["spot"],
+    }
+    actual = results.get_second_derivatives("option", "pv", evaluation_idx=0)
+    for i, j in SECOND_DERIVATIVE_PAIRS:
+        assert float(actual[i][j]) == pytest.approx(
+            expected[i][j], rel=0.025, abs=abs_tol.get((i, j), 0.0)
+        )
+        assert float(actual[i][j]) == pytest.approx(float(actual[j][i]), abs=1e-10)
+
+
+def test_fuzzy_max_integrates_degree_of_truth():
+    x = torch.tensor([-3., -2., -1., 0., 1., 2., 3.], dtype=torch.float64, requires_grad=True)
+    payoff = fuzzy_max(x, eps=2.0)
+    slope = torch.autograd.grad(payoff.sum(), x, create_graph=True)[0]
+    curvature = torch.autograd.grad(slope.sum(), x)[0]
+
+    torch.testing.assert_close(payoff, x.new_tensor([0., 0., 0.125, 0.5, 1.125, 2., 3.]))
+    torch.testing.assert_close(slope, compute_degree_of_truth(x, eps=2.0))
+    # At the two band edges the first derivative is continuous but the second is undefined.
+    interior = x.abs() != 2
+    torch.testing.assert_close(curvature[interior], x.new_tensor([0., 0.25, 0.25, 0.25, 0.]))
+
+
+@pytest.mark.parametrize("eps", [0.0, -0.5, float("inf"), float("nan")])
+def test_fuzzy_max_rejects_invalid_width(eps):
+    with pytest.raises(ValueError, match="finite and positive"):
+        fuzzy_max(torch.zeros(1), eps=eps)
+
+
+def test_product_smoothing_applies_only_to_hessian_runs(monkeypatch):
+    # With one Euler step, zero drift and zero noise, every path ends at K.
+    model = BlackScholesModel(0.0, 100.0, 0.0, 0.3)
+    monkeypatch.setattr(
+        model, "generate_correlated_randn",
+        lambda n, scheme, dt: model.get_spot().new_zeros((n, 1)),
+    )
+    product = EuropeanOption(Equity("id"), 1.0, 100.0, OptionType.CALL)
+
+    def run(hessian):
+        controller = SimulationController(
+            netting_sets=[NettingSet(name="option", products=[product])],
+            model=model,
+            risk_metrics=RiskMetrics(metrics=[PVMetric()]),
+            num_paths_mainsim=4,
+            num_paths_presim=0,
+            num_steps=1,
+            simulation_scheme=SimulationScheme.EULER,
+            differentiate=True,
+        )
+        if hessian:
+            controller.compute_higher_derivatives()
+        return controller.run_simulation()
+
+    eps = product.smoothing_eps
+    results = run(True)
+    assert results.get_results("option", "pv", evaluation_idx=0) == pytest.approx(eps / 4)
+    gamma = results.get_second_derivatives("option", "pv", "spot", "spot", evaluation_idx=0)
+    assert float(gamma) == pytest.approx(1 / (2 * eps))
+
+    # Reusing the product and model must not carry smoothing into first-order AAD.
+    assert run(False).get_results("option", "pv", evaluation_idx=0) == 0.0

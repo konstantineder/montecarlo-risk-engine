@@ -1,3 +1,10 @@
+"""Compare the Black-Scholes Hessian with Monte Carlo AAD for an equity call.
+
+Twice differentiating max(S_T - K, 0) path by path misses paths crossing K.
+The numerical payoff integrates the Gaussian fuzzy indicator over the strike band.
+The Black-Scholes price formula below is only a reference.
+"""
+
 from context import *
 
 import matplotlib.pyplot as plt
@@ -9,6 +16,7 @@ from itertools import product as cartesian_product
 
 from common.enums import SimulationScheme
 from controller.controller import SimulationController
+from maths.maths import FuzzyLogicSmoothingType
 from products.netting_set import NettingSet
 from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
@@ -19,6 +27,7 @@ from products.european_option import EuropeanOption, OptionType
 
 
 PARAM_ORDER = ("spot", "volatility", "rate")
+NUM_PATHS = 1_000_000
 
 
 def controller_hessian(
@@ -27,16 +36,19 @@ def controller_hessian(
     sigma: float,
     maturity: float,
     strike: float,
+    num_paths: int = NUM_PATHS,
 ):
+    """Differentiate the Monte Carlo PV. Only the GBM time step is exact."""
     model = BlackScholesModel(0.0, spot, rate, sigma)
     product = EuropeanOption(Equity("id"), maturity, strike, OptionType.CALL)
+    product.smoothing_type = FuzzyLogicSmoothingType.GAUSSIAN
     netting_set = NettingSet(name=product.get_name(), products=[product])
 
     controller = SimulationController(
         netting_sets=[netting_set],
         model=model,
-        risk_metrics=RiskMetrics(metrics=[PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)]),
-        num_paths_mainsim=1,
+        risk_metrics=RiskMetrics(metrics=[PVMetric(evaluation_type=Metric.EvaluationType.NUMERICAL)]),
+        num_paths_mainsim=num_paths,
         num_paths_presim=0,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
@@ -89,12 +101,12 @@ def analytical_hessian(
     }
 
 
-def compute_prices_for_grid(param_grid):
+def compute_prices_for_grid(param_grid, num_paths=NUM_PATHS):
     results = []
 
     for maturity, spot, sigma, rate, strike in param_grid:
         formula_hessian = analytical_hessian(spot, rate, sigma, maturity, strike)
-        simulated_hessian = controller_hessian(spot, rate, sigma, maturity, strike)
+        simulated_hessian = controller_hessian(spot, rate, sigma, maturity, strike, num_paths)
         results.append(
             {
                 "spot": spot,
@@ -125,28 +137,29 @@ if __name__ == "__main__":
 
     x = df_results["spot"].astype(float).to_numpy()
     y = df_results["vola"].astype(float).to_numpy()
-    z_surfaces = [
-        ("Gamma (Formula)", df_results["Gamma (Formula)"].astype(float).to_numpy()),
-        ("Gamma (Controller)", df_results["Gamma (Controller)"].astype(float).to_numpy()),
-        ("Vanna (Formula)", df_results["Vanna (Formula)"].astype(float).to_numpy()),
-        ("Vanna (Controller)", df_results["Vanna (Controller)"].astype(float).to_numpy()),
-        ("Vomma (Formula)", df_results["Vomma (Formula)"].astype(float).to_numpy()),
-        ("Vomma (Controller)", df_results["Vomma (Controller)"].astype(float).to_numpy()),
-    ]
+    fig = plt.figure(figsize=(13, 15))
+    for row, greek in enumerate(("Gamma", "Vanna", "Vomma")):
+        formula = df_results[f"{greek} (Formula)"].to_numpy()
+        simulated = df_results[f"{greek} (Controller)"].to_numpy()
+        difference = simulated - formula
+        print(f"{greek}  max abs error = {np.abs(difference).max():.6g}  "
+              f"RMSE = {np.sqrt(np.mean(difference**2)):.6g}")
 
-    fig = plt.figure(figsize=(18, 16))
+        # Match the vertical and colour scales within each pair.
+        lower = min(formula.min(), simulated.min())
+        upper = max(formula.max(), simulated.max())
+        for col, values in enumerate((formula, simulated)):
+            ax = fig.add_subplot(3, 2, 2 * row + col + 1, projection="3d")
+            ax.plot_trisurf(x, y, values, cmap="viridis", edgecolor="none", vmin=lower, vmax=upper)
+            ax.set_zlim(lower, upper)
+            ax.set_xlabel("Spot")
+            ax.set_ylabel("Volatility")
+            method = "Black–Scholes" if col == 0 else f"Gaussian MC + AAD, {NUM_PATHS:,} paths"
+            ax.set_title(f"{greek}  ·  {method}")
 
-    for idx, (title, z_values) in enumerate(z_surfaces, 1):
-        ax = fig.add_subplot(3, 2, idx, projection="3d")
-        ax.plot_trisurf(x, y, z_values, cmap="viridis", edgecolor="none")
-        ax.set_xlabel("Spot (S0)")
-        ax.set_ylabel("Vola (sigma)")
-        ax.set_zlabel(title)
-        ax.set_title(title)
-
-    plt.tight_layout()
+    plt.tight_layout(pad=2)
     out_dir = os.path.join("tests", "plots", "pv_tests")
     os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "second_derivatives_bs.png")
+    out_path = os.path.join(out_dir, "second_derivatives_bs_gaussian.png")
     plt.savefig(out_path)
     print(f"Plot saved to {out_path}")

@@ -6,6 +6,7 @@ from collections import defaultdict
 from numpy.typing import NDArray
 from typing import Union, List, Optional, Dict, Any, Sequence
 from request_interface.request_types import AtomicRequest, AtomicRequestType, UnderlyingRequest
+from maths.maths import FuzzyLogicSmoothingType
 from maths.regression import RegressionFunction
 from models.model import Model
 
@@ -32,6 +33,10 @@ class ProductFamily(Enum):
 
 class Product:
     """Abstract (base) class for financial products."""
+    # Payoff smoothing for numerical second derivatives.
+    requires_fuzzy_logic = False
+    smoothing_type = FuzzyLogicSmoothingType.SYMMETRIC_LINEAR
+
     def __init__(
         self,
         asset_ids: list[str] | None = None,

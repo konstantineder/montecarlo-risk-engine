@@ -224,7 +224,7 @@ class HestonModel(Model):
         v_tail = torch.log(one_minus_p / one_minus_u) / (beta + eps)
 
         # Smooth version of indicator(u > p): ~0 when u<p (mass at 0), ~1 when u>p (tail)
-        w_mass = compute_degree_of_truth(u - p, self.perform_smoothing, 0.3)
+        w_mass = compute_degree_of_truth(u - p, eps=0.3 if self.perform_smoothing else None)
         v2 = w_mass * v_tail
 
         # =========================================================
@@ -232,7 +232,7 @@ class HestonModel(Model):
         # Narrow band to avoid bias/creases
         # =========================================================
         psi_c = 1.5
-        w = compute_degree_of_truth(psi - psi_c, self.perform_smoothing, 0.5)          # in [0,1]
+        w = compute_degree_of_truth(psi - psi_c, eps=0.5 if self.perform_smoothing else None)
         v_next = (1.0 - w) * v1 + w * v2
         #v_next = torch.clamp(v_next, min=0.0)
 

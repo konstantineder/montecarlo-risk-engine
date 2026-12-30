@@ -76,8 +76,8 @@ class BarrierOption(Product):
         max_spot = torch.max(paths, dim=1).values
         min_spot = torch.min(paths, dim=1).values
 
-        is_max_below_barrier = compute_degree_of_truth(barrier1 - max_spot, True)
-        is_min_above_barrier = compute_degree_of_truth(min_spot - barrier1, True)
+        is_max_below_barrier = compute_degree_of_truth(barrier1 - max_spot)
+        is_min_above_barrier = compute_degree_of_truth(min_spot - barrier1)
 
         zero = torch.tensor([0.0], device=device)
 
@@ -110,8 +110,8 @@ class BarrierOption(Product):
         
         if barrier2 is not None and barrier_option_type2 is not None:
 
-            is_max_below_barrier2 = compute_degree_of_truth(barrier2 - max_spot, True)
-            is_min_above_barrier2 = compute_degree_of_truth(min_spot - barrier2, True)
+            is_max_below_barrier2 = compute_degree_of_truth(barrier2 - max_spot)
+            is_min_above_barrier2 = compute_degree_of_truth(min_spot - barrier2)
 
             if barrier_option_type2 == BarrierOptionType.UPANDOUT:
                 payoff *= is_max_below_barrier2
@@ -159,8 +159,8 @@ class BarrierOption(Product):
         log_spot_barrier_next = torch.log(spots[:, 1:] / barrier1)
         bridge_probs = torch.exp(-2 * log_spot_barrier[:, :-1] * log_spot_barrier_next / (sigma **2 * (maturity / num_spots)))
 
-        is_max_below_barrier = compute_degree_of_truth(barrier1 - max_spot, True)
-        is_min_above_barrier = compute_degree_of_truth(min_spot - barrier1, True)
+        is_max_below_barrier = compute_degree_of_truth(barrier1 - max_spot)
+        is_min_above_barrier = compute_degree_of_truth(min_spot - barrier1)
 
         zero=torch.tensor([0.0], device=device)
 
@@ -173,7 +173,7 @@ class BarrierOption(Product):
         # One draw per interval (barrier 1)
         rdns = rng.uniform(0, 1, size=bridge_probs.shape)
         rdns = torch.tensor(rdns, dtype=bridge_probs.dtype, device=bridge_probs.device)
-        hit_probs1 = compute_degree_of_truth(bridge_probs - rdns,True)
+        hit_probs1 = compute_degree_of_truth(bridge_probs - rdns)
         hit_barrier1 = 1 - torch.prod(1 - hit_probs1, dim=1)
 
         if barrier_option_type1 == BarrierOptionType.UPANDOUT:
@@ -199,14 +199,14 @@ class BarrierOption(Product):
             # One draw per interval (barrier 2)
             rdns2 = rng.uniform(0, 1, size=bridge_probs2.shape)
             rdns2 = torch.tensor(rdns2, dtype=bridge_probs2.dtype, device=bridge_probs2.device)
-            hit_probs2 = compute_degree_of_truth(bridge_probs2 - rdns2, True)
+            hit_probs2 = compute_degree_of_truth(bridge_probs2 - rdns2)
             hit_barrier2 = 1 - torch.prod(1 - hit_probs2, dim=1)
 
             max_spot = torch.max(spots, dim=1).values
             min_spot = torch.min(spots, dim=1).values
 
-            is_max_below_barrier2 = compute_degree_of_truth(barrier2 - max_spot, True)
-            is_min_above_barrier2 = compute_degree_of_truth(min_spot - barrier2, True)
+            is_max_below_barrier2 = compute_degree_of_truth(barrier2 - max_spot)
+            is_min_above_barrier2 = compute_degree_of_truth(min_spot - barrier2)
 
             if barrier_option_type2 == BarrierOptionType.UPANDOUT:
                 payoff *= is_max_below_barrier2 * (1 - hit_barrier2)
