@@ -1,4 +1,5 @@
 from products.product import *
+from fuzzy_interface import FuzzyInterface, FuzzyOperation, FuzzyRequest
 from maths.maths import fuzzy_max
 from math import pi
 from request_interface.request_types import AtomicRequestType, AtomicRequest
@@ -34,7 +35,7 @@ class EuropeanOption(Product):
         )
         self.exercise_date = torch.tensor([exercise_date], dtype=FLOAT,device=device)
         self.strike = torch.tensor([strike], dtype=FLOAT,device=device)
-        self.smoothing_eps = 1.0
+        self.fuzzy_requests[0] = FuzzyRequest(FuzzyOperation.MAX)
         self.option_type = option_type
         self.product_timeline=torch.tensor([exercise_date], dtype=FLOAT,device=device)
         self.modeling_timeline=self.product_timeline
@@ -44,8 +45,11 @@ class EuropeanOption(Product):
         self.numeraire_requests={0: AtomicRequest(AtomicRequestType.NUMERAIRE,exercise_date)}
         self.underlying_requests={0: underlying.generate_underlying_requests_for_date(exercise_date)}
 
-    def payoff(self, spots: torch.Tensor, model: Model):
+    def payoff(self, spots: torch.Tensor, model: Model, *, fuzzy_interface: FuzzyInterface | None = None):
         intrinsic = spots - self.strike if self.option_type == OptionType.CALL else self.strike - spots
+        if fuzzy_interface is not None:
+            return fuzzy_interface.max(intrinsic, 0.0, handle=self.fuzzy_requests[0].handle)
+        # Direct payoff calls outside a simulation use the product's fixed settings.
         return fuzzy_max(
             intrinsic,
             eps=self.smoothing_eps if self.requires_fuzzy_logic else None,
@@ -59,10 +63,12 @@ class EuropeanOption(Product):
         resolved_requests: List[dict], 
         regression_function: RegressionFunction | None = None, 
         state: torch.Tensor | None = None,
+        *,
+        fuzzy_interface: FuzzyInterface | None = None,
     ):
         spots = resolved_requests[1][self.underlying_requests[0].get_handle()]
         numeraire = resolved_requests[0][self.numeraire_requests[0].handle]
-        normalized = self.payoff(spots, model) / numeraire
+        normalized = self.payoff(spots, model, fuzzy_interface=fuzzy_interface) / numeraire
         return state, normalized.unsqueeze(1)
 
     def _get_black_scholes_spot_and_volatility(

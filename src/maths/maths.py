@@ -76,45 +76,72 @@ def compute_degree_of_truth(
             raise NotImplementedError(f"Unknown smoothing type {smoothing_type!r}")
 
 
+def _extrema_inputs(
+    x: torch.Tensor | float, y: torch.Tensor | float, eps: float | None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Promote before subtraction or negation and keep scalar inputs on the tensor device."""
+    dtype = torch.result_type(x, y)
+    if eps is not None and not dtype.is_floating_point:
+        dtype = torch.get_default_dtype()
+    device = x.device if isinstance(x, torch.Tensor) else getattr(y, "device", None)
+    return (torch.as_tensor(x, dtype=dtype, device=device),
+            torch.as_tensor(y, dtype=dtype, device=device))
+
+
 def fuzzy_max(
-    x: torch.Tensor,
+    x: torch.Tensor | float,
+    y: torch.Tensor | float = 0.0,
     eps: float | None = None,
     smoothing_type: FuzzyLogicSmoothingType = FuzzyLogicSmoothingType.SYMMETRIC_LINEAR,
 ) -> torch.Tensor:
-    """Approximate max(x, 0) by integrating the selected fuzzy indicator.
+    """Smooth the elementwise maximum of broadcastable x and y.
 
-    Linear and Gaussian smoothing are exact outside ±eps. The sigmoid
-    integrates to softplus with beta=eps. Pass None for the hard maximum.
+    Integrate the indicator at x - y and add y. Linear and Gaussian
+    smoothing are exact for abs(x - y) >= eps. The sigmoid integrates
+    to softplus with beta=eps. Pass eps=None for the hard maximum.
     """
+    x, y = _extrema_inputs(x, y, eps)
     if eps is None:
-        return torch.maximum(x, x.new_zeros(()))
-
-    match smoothing_type:
-        case FuzzyLogicSmoothingType.SYMMETRIC_LINEAR:
-            w = symmetric_linear_smoothing(x, eps)
-            return torch.where(x >= eps, x, eps * w.square())
-        case FuzzyLogicSmoothingType.GAUSSIAN:
-            inside, values, v, step = _gaussian_terms(x, eps)
-            # Since v² - (z*v)² = 4, the derivative of
-            # x*Phi(z*v) + eps*exp(2)*Phi(-v) is exactly Phi(z*v).
-            payoff = values * step + eps * exp(2) * 0.5 * torch.erfc(v / sqrt(2))
-            # Cancellation in the far left tail can leave negative subnormals.
-            return torch.relu(x).masked_scatter(inside, payoff.clamp_min(0).to(x.dtype))
-        case FuzzyLogicSmoothingType.SYMMETRIC_SMOOTH:
-            _validate_eps(eps)
-            # Keep curvature until sigmoid(beta*x) rounds to 1 in float64.
-            return torch.nn.functional.softplus(x, beta=eps, threshold=37.0)
-        case _:
-            raise NotImplementedError(f"Unknown smoothing type {smoothing_type!r}")
+        return torch.maximum(x, y)
+    return _smooth_max(x, y, eps, smoothing_type)
 
 
 def fuzzy_min(
-    x: torch.Tensor,
+    x: torch.Tensor | float,
+    y: torch.Tensor | float = 0.0,
     eps: float | None = None,
     smoothing_type: FuzzyLogicSmoothingType = FuzzyLogicSmoothingType.SYMMETRIC_LINEAR,
 ) -> torch.Tensor:
-    """Approximate min(x, 0) using the reflected maximum."""
-    return -fuzzy_max(-x, eps, smoothing_type)
+    """Smooth the elementwise minimum of x and y using the reflected maximum."""
+    x, y = _extrema_inputs(x, y, eps)
+    if eps is None:
+        return torch.minimum(x, y)
+    return -_smooth_max(-x, -y, eps, smoothing_type)
+
+
+def _smooth_max(
+    x: torch.Tensor, y: torch.Tensor, eps: float, smoothing_type: FuzzyLogicSmoothingType,
+) -> torch.Tensor:
+    d = x - y
+    match smoothing_type:
+        case FuzzyLogicSmoothingType.SYMMETRIC_LINEAR:
+            w = symmetric_linear_smoothing(d, eps)
+            return torch.where(d >= eps, x, y + eps * w.square())
+        case FuzzyLogicSmoothingType.GAUSSIAN:
+            inside, values, v, step = _gaussian_terms(d, eps)
+            # Since v² - (z*v)² = 4, the derivative of
+            # d*Phi(z*v) + eps*exp(2)*Phi(-v) is exactly Phi(z*v).
+            payoff = values * step + eps * exp(2) * 0.5 * torch.erfc(v / sqrt(2))
+            # Cancellation in the far left tail can leave negative subnormals.
+            smoothed = y.expand_as(d)[inside] + payoff.clamp_min(0)
+            return torch.maximum(x, y).masked_scatter(inside, smoothed.to(d.dtype))
+        case FuzzyLogicSmoothingType.SYMMETRIC_SMOOTH:
+            _validate_eps(eps)
+            # Keep curvature until sigmoid(beta*d) rounds to 1 in float64.
+            payoff = torch.nn.functional.softplus(d, beta=eps, threshold=37.0)
+            return torch.where(d > 37.0 / eps, x, y + payoff)
+        case _:
+            raise NotImplementedError(f"Unknown smoothing type {smoothing_type!r}")
 
 
 def bisection_search(func, low: float = 1e-10, high: float = 5.0,

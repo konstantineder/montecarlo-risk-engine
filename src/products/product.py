@@ -6,6 +6,7 @@ from collections import defaultdict
 from numpy.typing import NDArray
 from typing import Union, List, Optional, Dict, Any, Sequence
 from request_interface.request_types import AtomicRequest, AtomicRequestType, UnderlyingRequest
+from fuzzy_interface import FuzzyRequest
 from maths.maths import FuzzyLogicSmoothingType
 from maths.regression import RegressionFunction
 from models.model import Model
@@ -51,6 +52,8 @@ class Product:
         self.spot_requests: dict[tuple[int, str], AtomicRequest] = {}
         self.numeraire_requests: dict[int, AtomicRequest] = {}
         self.libor_requests: dict[tuple[int, str], AtomicRequest] = {}
+        self.smoothing_eps = 1.0
+        self.fuzzy_requests: dict[int | tuple[int, ...], FuzzyRequest] = {}
         
         self.underlying_requests: dict[int, Product] = {}
         

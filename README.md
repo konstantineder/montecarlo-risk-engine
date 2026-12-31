@@ -90,6 +90,11 @@ Metrics are available at the **product** and **netting-set** level, including co
   Models expose quantities (discount factors, survival probabilities, forward rates, etc.) via
   a lightweight request abstraction, allowing flexible model coupling.
 
+- **[FuzzyInterface](src/fuzzy_interface/fuzzy_interface.py)**
+  assigns one handle per payoff decision, calibrates smoothing on preliminary paths
+  and freezes the parameters for the main simulation. Separate runs can reuse a product
+  sequentially. Concurrent runs need independent product and request instances.
+
 The design makes it easy to:
 
 - add new models  
@@ -120,6 +125,49 @@ With `differentiate=True`, `controller.compute_higher_derivatives()` enables a s
 Across 30 spot prices and 30 volatilities, normalized RMSE ranges from **1.87% for Vanna** to **4.22% for Vomma**. We normalize each Greek’s root mean square error by the root mean square of its Black–Scholes values.
 
 ![Monte Carlo AAD versus Black–Scholes across 900 scenarios, with normalized errors of 3.10% for Gamma, 1.87% for Vanna and 4.22% for Vomma.](docs/img/european_call_greeks_grid.png)
+
+#### Optional smoothing calibration
+
+The benchmark above uses a fixed width. Pass a `FuzzyConfig` and a positive `num_paths_presim` to calibrate each active smoothing operation separately. Binary options calibrate their indicator for numerical pricing, first-order AAD and Hessians. European options keep the exact payoff for pricing and first-order AAD. Their `max` or `min` operations use calibration when you call `compute_higher_derivatives()`.
+
+This European call example assumes `src` is on the Python path.
+
+```python
+from common.enums import SimulationScheme
+from controller.controller import SimulationController
+from fuzzy_interface import FuzzyConfig
+from maths.maths import FuzzyLogicSmoothingType
+from metrics.pv_metric import PVMetric
+from metrics.risk_metrics import RiskMetrics
+from models.black_scholes import BlackScholesModel
+from products.equity import Equity
+from products.european_option import EuropeanOption, OptionType
+from products.netting_set import NettingSet
+
+product = EuropeanOption(Equity(), 2.0, 100.0, OptionType.CALL)
+product.smoothing_type = FuzzyLogicSmoothingType.GAUSSIAN
+controller = SimulationController(
+    netting_sets=[NettingSet("option", [product])],
+    model=BlackScholesModel(0.0, 100.0, 0.05, 0.3),
+    risk_metrics=RiskMetrics([PVMetric()]),
+    num_paths_presim=40_000,
+    num_paths_mainsim=200_000,
+    num_steps=1,
+    simulation_scheme=SimulationScheme.ANALYTICAL,
+    differentiate=True,
+    fuzzy_config=FuzzyConfig(quantile=0.20, report_main_coverage=True),
+)
+controller.compute_higher_derivatives()
+results = controller.run_simulation()
+for node in results.fuzzy_diagnostics:
+    print(node.label, node.width, node.eps, node.coverage, node.main_coverage)
+```
+
+The half-width is the specified quantile of `abs(x - y)` for extrema or `abs(z)` for an indicator. A cap on a call uses the already smoothed call as its input. Regression and calibration share the preliminary paths. Only the width calculation runs without gradients. The target fraction counts both sides of the boundary together. Ties and width limits can change the observed coverage. Check the price and Greeks across several quantiles before choosing one.
+
+- Without `fuzzy_config`, the existing product settings apply. Binary options default to a fixed linear indicator outside Hessian runs.
+- For adaptive binary Hessians, choose `GAUSSIAN` or `SYMMETRIC_SMOOTH`. The latter uses sigmoid steepness `eps = log(99) / width` for a 1%–99% transition.
+- Set `product.fuzzy_requests[0].quantile` to override the target locally, or `.fixed_parameter` to supply a fixed value. `FuzzyConfig` accepts `max_width` and an optional `fallback_width` for empty samples or zero quantiles. The [capped call test](tests/pytests/test_fuzzy_controller.py) shows how to declare two requests in one product.
 
 ---
 

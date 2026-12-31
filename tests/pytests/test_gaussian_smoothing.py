@@ -26,13 +26,13 @@ def test_gaussian_step_and_primitive_through_fourth_order(dtype, eps):
     x = torch.cat((x, torch.stack((-edge, -near, near, edge)))).requires_grad_()
     kind = FuzzyLogicSmoothingType.GAUSSIAN
     step = compute_degree_of_truth(x, eps, smoothing_type=kind)
-    payoff = fuzzy_max(x, eps, smoothing_type=kind)
+    payoff = fuzzy_max(x, eps=eps, smoothing_type=kind)
     outside = x.abs() >= eps
     assert torch.all((step >= 0) & (step <= 1))
     assert torch.all(payoff >= 0)
     assert torch.equal(step[outside], (x[outside] > 0).to(dtype))
     assert torch.equal(payoff[outside], x[outside].relu())
-    torch.testing.assert_close(payoff - fuzzy_max(-x, eps, smoothing_type=kind), x)
+    torch.testing.assert_close(payoff - fuzzy_max(-x, eps=eps, smoothing_type=kind), x)
 
     # Compare M', ..., M'''' with H, ..., H''' including both band edges.
     for order in range(1, 5):

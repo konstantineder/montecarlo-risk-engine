@@ -13,6 +13,7 @@ from models.black_scholes import BlackScholesModel
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from products.binary_option import BinaryOption, OptionType
+from fuzzy_interface import FuzzyConfig
 
 
 if __name__ == "__main__":
@@ -53,10 +54,15 @@ if __name__ == "__main__":
                 model=model,
                 risk_metrics=risk_metrics,
                 num_paths_mainsim=num_paths,
-                num_paths_presim=0,
+                num_paths_presim=100_000,
                 num_steps=steps,
                 simulation_scheme=SimulationScheme.ANALYTICAL,
                 differentiate=True,
+                fuzzy_config=FuzzyConfig(
+                    quantile=0.2,
+                    max_width=3.0, 
+                    report_main_coverage=True
+                )
             )
 
             sim_results=sc.run_simulation()

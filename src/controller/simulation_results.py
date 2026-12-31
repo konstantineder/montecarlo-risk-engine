@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+from fuzzy_interface import FuzzyDiagnostic
 
 
 class SimulationResults:
@@ -20,10 +21,12 @@ class SimulationResults:
         metric_names: list[str] | None = None,
         model_param_names: list[str] | None = None,
         product_names: list[str] | None = None,
+        fuzzy_diagnostics: tuple[FuzzyDiagnostic, ...] = (),
     ):
         self.results = self._to_numpy_nested(results)
         self.derivatives = self._to_numpy_nested(derivatives)
         self.second_derivatives = self._to_numpy_nested(second_derivatives)
+        self.fuzzy_diagnostics = fuzzy_diagnostics
         num_netting_sets = len(self.results)
         num_metrics = len(self.results[0]) if num_netting_sets > 0 else 0
 

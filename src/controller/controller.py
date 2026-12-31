@@ -4,6 +4,7 @@ import logging
 import time
 from typing import List, Sequence
 from engine.engine import MonteCarloEngine
+from fuzzy_interface import FuzzyConfig, FuzzyInterface
 from request_interface.request_interface import RequestInterface
 from request_interface.request_types import AtomicRequest, AtomicRequestType
 from metrics.metric import MetricType, Metric
@@ -34,6 +35,7 @@ class SimulationController:
         simulation_scheme   : SimulationScheme,       # Set Simulation Scheme: Schemes currently provided: Analytical, Euler, Milstein
         differentiate       : bool = False,           # Turn differentiation on or off
         regression_function : RegressionFunction = PolyomialRegression(degree=2),
+        fuzzy_config        : FuzzyConfig | None = None,
     ):  
         self.risk_metrics = risk_metrics
         netting_sets = list(netting_sets)
@@ -105,6 +107,7 @@ class SimulationController:
         self.differentiate = differentiate
         self.regression_function=regression_function
         self.requires_higher_order_derivatives=False
+        self.fuzzy_config = fuzzy_config
 
         # Label products
         # Used to store and retrieve regression coefficients
@@ -259,24 +262,41 @@ class SimulationController:
             )
         self.requires_higher_order_derivatives=True
 
-    def perform_prepocessing(self, request_interface : RequestInterface):
-        """Perfrom preprocessing.
-        
-        Collect and Index requests for each product and exposure timepoint
-        Perform rergression of products need to be built or exposure metrics need to be computated otherwise skip
-        """
+    def _analytic_exposure_only(self, product: Product) -> bool:
+        return (
+            self.risk_metrics.requires_exposure_profiles()
+            and not self.risk_metrics.requires_discounted_cashflows()
+            and not self._product_requires_regression(product)
+        )
+
+    def perform_prepocessing(
+        self, request_interface: RequestInterface, fuzzy_interface: FuzzyInterface | None = None,
+    ):
+        """Index requests and share one set of pre-paths across calibration and regression."""
         request_interface.collect_and_index_requests(
             self.products,
             self.simulation_timeline,
             self._get_requests(),
             self.metric_exposure_timeline,
         )
-        if self.requires_regression:
-            self._perform_regression(request_interface)
+        if fuzzy_interface is not None:
+            fuzzy_interface.collect_and_index_requests(
+                product for product in self.products
+                if not self._can_skip_monte_carlo_for_product(product)
+                and not self._analytic_exposure_only(product)
+            )
+            fuzzy_interface.start_calibration()
+            if fuzzy_interface.needs_calibration and self.num_paths_presim <= 0:
+                raise ValueError("Quantile smoothing requires num_paths_presim > 0.")
 
-    def _perform_regression(self, request_interface : RequestInterface):
-        """Perform regression of each constructible product and expsoure timepoint."""
-        # Set up Monte Carlo engine to simulate paths for pre-simulation
+        if self.requires_regression or (fuzzy_interface is not None and fuzzy_interface.needs_calibration):
+            self._fit_products(request_interface, fuzzy_interface)
+        if fuzzy_interface is not None:
+            fuzzy_interface.freeze()
+
+    def _fit_products(self, request_interface: RequestInterface, fuzzy_interface: FuzzyInterface | None):
+        # Path generation must retain gradients. The model may reuse a parameter-dependent
+        # Cholesky factor in the main simulation. Only width estimation runs under no_grad.
         engine = MonteCarloEngine(
             simulation_timeline=self.simulation_timeline,
             simulation_type=self.simulation_scheme,
@@ -294,9 +314,22 @@ class SimulationController:
 
         for product in self.products:
             if self._product_requires_regression(product):
-                self._perform_regression_for_product(product, resolved_requests)
-            
-    def _perform_regression_for_product(self, product : Product, resolved_requests : List[dict]):
+                self._perform_regression_for_product(product, resolved_requests, fuzzy_interface)
+            # Regression may already have evaluated the payoff during backward induction.
+            if fuzzy_interface is not None and fuzzy_interface.needs_calibration_for(product):
+                state = self._initial_state(product, self.num_paths_presim)
+                for idx in range(len(product.product_timeline)):
+                    state, _ = self._cashflows(product, idx, resolved_requests, state, fuzzy_interface)
+
+    def _cashflows(self, product, idx, resolved_requests, state, fuzzy_interface):
+        kwargs = {"fuzzy_interface": fuzzy_interface} if product.fuzzy_requests else {}
+        return product.compute_normalized_cashflows(
+            idx, self.model, resolved_requests, self.regression_function, state, **kwargs,
+        )
+
+    def _perform_regression_for_product(
+        self, product: Product, resolved_requests: List[dict], fuzzy_interface: FuzzyInterface | None,
+    ):
         """
         Perform regression for a specific product via Dynamic Porgramming using the LSM algorithm
         """
@@ -336,12 +369,8 @@ class SimulationController:
 
                 # roll forward only the uncached window
                 for idx in range(t_next_idx, last_cf_index_computed):
-                    state_transition_matrix, cfs_matrix = product.compute_normalized_cashflows(
-                        idx,
-                        self.model,
-                        resolved_requests,
-                        self.regression_function,
-                        state_transition_matrix
+                    state_transition_matrix, cfs_matrix = self._cashflows(
+                        product, idx, resolved_requests, state_transition_matrix, fuzzy_interface,
                     )
                     step_value += cfs_matrix  
 
@@ -387,29 +416,27 @@ class SimulationController:
                 exp_reg_idx = self._exposure_time_to_idx[float(t_reg.item())]
                 self.regression_coeffs[product.product_id][exp_reg_idx, :, :] = coeffs_mat
 
-    def _evaluate_product(self, product: Product, resolved_requests: List[dict]):
-        num_paths = self.num_paths_mainsim
-        initial_state = product.get_initial_state()
-        state_transition_matrix = torch.full(
+    @staticmethod
+    def _initial_state(product: Product, num_paths: int) -> torch.Tensor:
+        return torch.full(
             (num_paths,),
-            initial_state,
+            product.get_initial_state(),
             dtype=product.get_state_dtype(),
             device=device,
         ).unsqueeze(1)
 
+    def _evaluate_product(self, product: Product, resolved_requests: List[dict], fuzzy_interface=None):
+        num_paths = self.num_paths_mainsim
+        state_transition_matrix = self._initial_state(product, num_paths)
         exposures: list[torch.Tensor] = []
-        t_start = 0
+        t_start = len(product.product_timeline) if self._analytic_exposure_only(product) else 0
         cfs = torch.zeros(num_paths, dtype=FLOAT, device=device)
 
         # Case 1: no exposure timeline, only PV
         if not self.risk_metrics.requires_exposure_profiles() and self.risk_metrics.requires_discounted_cashflows():
             while t_start < len(product.product_timeline):
-                state_transition_matrix, new_cfs = product.compute_normalized_cashflows(
-                    t_start,
-                    self.model,
-                    resolved_requests,
-                    self.regression_function,
-                    state_transition_matrix
+                state_transition_matrix, new_cfs = self._cashflows(
+                    product, t_start, resolved_requests, state_transition_matrix, fuzzy_interface,
                 )
                 cfs += new_cfs[:, 0]
                 t_start += 1
@@ -420,12 +447,8 @@ class SimulationController:
 
                 # advance product's realized state forward until exposure time point is reached
                 while t_start < len(product.product_timeline) and product.product_timeline[t_start] <= t:
-                    state_transition_matrix, new_cfs = product.compute_normalized_cashflows(
-                        t_start,
-                        self.model,
-                        resolved_requests,
-                        self.regression_function,
-                        state_transition_matrix
+                    state_transition_matrix, new_cfs = self._cashflows(
+                        product, t_start, resolved_requests, state_transition_matrix, fuzzy_interface,
                     )
                     cfs += new_cfs[:, 0]
                     t_start += 1
@@ -455,12 +478,8 @@ class SimulationController:
 
             if self.risk_metrics.requires_discounted_cashflows():
                 while t_start < len(product.product_timeline):
-                    state_transition_matrix, new_cfs = product.compute_normalized_cashflows(
-                        t_start,
-                        self.model,
-                        resolved_requests,
-                        self.regression_function,
-                        state_transition_matrix
+                    state_transition_matrix, new_cfs = self._cashflows(
+                        product, t_start, resolved_requests, state_transition_matrix, fuzzy_interface,
                     )
                     cfs += new_cfs[:, 0]
                     t_start += 1
@@ -567,7 +586,7 @@ class SimulationController:
             )
         return metric_results
 
-    def evaluate_products(self, resolved_requests : List[dict]) -> SimulationResults:
+    def evaluate_products(self, resolved_requests: List[dict], *, fuzzy_interface=None) -> SimulationResults:
         """Compute metric outputs in main simulation phase."""
         netting_set_accumulators = self._initialize_netting_set_accumulators()
         analytical_metric_accumulators = self._initialize_analytical_metric_accumulators()
@@ -584,7 +603,7 @@ class SimulationController:
                     analytical_metric_accumulators[netting_set_idx][metric_idx] += analytical_value
                 continue
 
-            result = self._evaluate_product(product, resolved_requests)
+            result = self._evaluate_product(product, resolved_requests, fuzzy_interface)
             has_pathwise_contribution[netting_set_idx] = True
             if self.risk_metrics.requires_primitive(PathwisePrimitive.DISCOUNTED_CASHFLOWS):
                 netting_set_accumulators[netting_set_idx][PathwisePrimitive.DISCOUNTED_CASHFLOWS.value] += result[
@@ -663,23 +682,27 @@ class SimulationController:
             netting_set_names=netting_set_names,
             metric_names=metric_names,
             model_param_names=model_param_names,
+            fuzzy_diagnostics=fuzzy_interface.diagnostics if fuzzy_interface is not None else (),
         )
 
     def run_simulation(self) -> SimulationResults:
-        """Perform entire simulation to simulate metric outputs."""
+        """Bind fuzzy requests only for this run, including failed preprocessing."""
+        fuzzy_interface = FuzzyInterface(self.fuzzy_config, self.requires_higher_order_derivatives)
+        try:
+            return self._run_simulation(fuzzy_interface)
+        finally:
+            fuzzy_interface.close()
+
+    def _run_simulation(self, fuzzy_interface: FuzzyInterface) -> SimulationResults:
         t0 = time.perf_counter()
-        # A product may be reused by controllers with different derivative orders.
-        for product in self.products:
+        self.model.reset_simulation_cache()
+        # A product may be reused by controllers with different orderings and derivative orders.
+        for product_id, product in enumerate(self.products):
+            product.product_id = product_id
             product.requires_fuzzy_logic = self.requires_higher_order_derivatives
 
-        # Instatiate request interface to index, collect and solve requests by the model
         request_interface = RequestInterface(self.model)
-
-        # Perform preprocessing:
-        # - Collect and index requests for each product and exposure timepoint
-        # - If products or exposure metrics need to be constructed a regression will be performed
-        #   using the Longstaff-Schwartz algorithm 
-        self.perform_prepocessing(request_interface)
+        self.perform_prepocessing(request_interface, fuzzy_interface)
         t1 = time.perf_counter()
         
         # Instantiate Monte Carlo engine to simulate paths in the main simulation phase
@@ -700,7 +723,7 @@ class SimulationController:
         resolved_requests = request_interface.resolve_requests(paths)
         t3 = time.perf_counter()
 
-        results = self.evaluate_products(resolved_requests)
+        results = self.evaluate_products(resolved_requests, fuzzy_interface=fuzzy_interface)
         t4 = time.perf_counter()
         logger.info(
             "Simulation completed for %d netting set(s) and %d product(s): "

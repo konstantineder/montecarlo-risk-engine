@@ -28,6 +28,10 @@ class Model:
     def get_model_params(self):
         return self.model_params
 
+    def reset_simulation_cache(self):
+        """A previous run may have built factors with different parameters or without AAD."""
+        self._cholesky.clear()
+
     def get_model_param_names(self) -> list[str]:
         num_params = len(self.model_params)
         return [f"param_{idx}" for idx in range(num_params)]
