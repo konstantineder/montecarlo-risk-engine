@@ -18,7 +18,6 @@ from common.enums import SimulationScheme
 from controller.controller import SimulationController
 from maths.maths import FuzzyLogicSmoothingType
 from products.netting_set import NettingSet
-from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from models.black_scholes import BlackScholesModel
@@ -47,7 +46,7 @@ def controller_hessian(
     controller = SimulationController(
         netting_sets=[netting_set],
         model=model,
-        risk_metrics=RiskMetrics(metrics=[PVMetric(evaluation_type=Metric.EvaluationType.NUMERICAL)]),
+        risk_metrics=RiskMetrics(metrics=[PVMetric()]),
         num_paths_mainsim=num_paths,
         num_paths_presim=0,
         num_steps=1,

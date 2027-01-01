@@ -1,7 +1,6 @@
 from products.product import *
 from products.valuation_kernels import vanilla_payoff, black_scholes_spot_volatility, black_scholes_price
 from math import pi
-from request_interface.request_types import AtomicRequestType, AtomicRequest
 from collections import defaultdict
 from typing import List
 from models.model import Model
@@ -20,7 +19,6 @@ class EuropeanOption(Product):
     Payoff depends on specification of the underlying
     Current product classes supported for underlying: Equity, Bond and Swap
     """
-    graph_supported = True
 
     def __init__(
         self, 
@@ -44,9 +42,6 @@ class EuropeanOption(Product):
         self.regression_timeline=torch.tensor([], dtype=FLOAT,device=device)
         self.underlying=underlying
 
-        self.numeraire_requests={0: AtomicRequest(AtomicRequestType.NUMERAIRE,exercise_date)}
-        self.underlying_requests={0: underlying.generate_underlying_requests_for_date(exercise_date)}
-
     def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
         return builder.build_european_event(trade_index, phase, state)
 
@@ -67,19 +62,6 @@ class EuropeanOption(Product):
     def payoff(self, spots: torch.Tensor, model: Model):
         return vanilla_payoff(spots, self.strike, self.option_type,
                              self.smoothing_eps if self.requires_fuzzy_logic else None, self.smoothing_type)
-
-    def compute_normalized_cashflows(
-        self, 
-        time_idx: int, 
-        model: Model, 
-        resolved_requests: List[dict], 
-        regression_function: RegressionFunction | None = None, 
-        state: torch.Tensor | None = None,
-    ):
-        spots = resolved_requests[1][self.underlying_requests[0].get_handle()]
-        numeraire = resolved_requests[0][self.numeraire_requests[0].handle]
-        normalized = self.payoff(spots, model) / numeraire
-        return state, normalized.unsqueeze(1)
 
     def _get_black_scholes_spot_and_volatility(
         self,
@@ -204,7 +186,6 @@ class EuropeanOption(Product):
 
         return np.exp(C + D * v0 + i * u * x0)
 
-
     # ============================
     #  Risk-neutral probabilities Q1 & Q2
     # ============================
@@ -232,7 +213,6 @@ class EuropeanOption(Product):
             raise ValueError("j muss 1 oder 2 sein")
 
         return 0.5 + integral / np.pi
-
 
     def heston_call_price(self, model: HestonModel, K: float, T: float):
         """

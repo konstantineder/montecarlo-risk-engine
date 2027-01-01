@@ -1,15 +1,11 @@
 from products.product import *
-from request_interface.request_types import AtomicRequestType, AtomicRequest
 from typing import Sequence
-
 
 class AsianAveragingType(Enum):
     ARITHMETIC = 0
     GEOMETRIC = 1
 
-
 class AsianOption(Product):
-    graph_supported = True
 
     def __init__(
         self,
@@ -39,16 +35,6 @@ class AsianOption(Product):
             device=device,
         )
         self.regression_timeline = torch.tensor([], dtype=FLOAT, device=device)
-
-        self.numeraire_requests = {
-            idx: AtomicRequest(AtomicRequestType.NUMERAIRE, t)
-            for idx, t in enumerate(self.modeling_timeline)
-        }
-        asset = self.get_asset_id()
-        self.spot_requests = {
-            (idx, asset): AtomicRequest(AtomicRequestType.SPOT)
-            for idx in range(len(self.modeling_timeline))
-        }
 
     @staticmethod
     def _average_paths(
@@ -81,31 +67,15 @@ class AsianOption(Product):
         ))
 
     def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        spots = tuple(builder.spot(phase, self.get_asset_id(), float(date))
+                      for date in self.modeling_timeline)
+        # Preserve the established monitoring-grid numeraire convention for numerical parity.
+        payment_date = float(self.modeling_timeline[len(self.product_timeline) - 1])
+        numeraire = builder.numeraire(phase, payment_date)
         return builder.build_asian_event(
-            trade_index, phase, state,
-            [self.spot_requests[(index, self.get_asset_id())] for index in range(len(self.modeling_timeline))],
-            self.numeraire_requests[len(self.product_timeline) - 1],
+            trade_index, phase, state, spots, numeraire,
             self.averaging_type == AsianAveragingType.GEOMETRIC,
         )
-
-    def compute_normalized_cashflows(
-        self,
-        time_idx: int,
-        model,
-        resolved_requests,
-        regression_RegressionFunction=None,
-        state=None,
-    ):
-        monitored_paths = torch.stack(
-            [
-                resolved_requests[0][self.spot_requests[(idx, self.get_asset_id())].handle]
-                for idx in range(len(self.modeling_timeline))
-            ],
-            dim=1,
-        )
-        numeraire = resolved_requests[0][self.numeraire_requests[len(self.product_timeline) - 1].handle]
-        normalized = self.payoff(monitored_paths, model) / numeraire
-        return state, normalized.unsqueeze(1)
 
     def compute_pv_analytically(self, model: Model) -> torch.Tensor:
         raise NotImplementedError("Analytical Asian pricing is not implemented for this product.")

@@ -33,7 +33,7 @@ for the controller API and migration details.
 - **PFE** – Potential Future Exposure  
 - **xVA** – currently **CVA**, with extension points for DVA / FVA / MVA / KVA  
 
-Metrics are available at the **product** and **netting-set** level, including collateralized exposure profiles with margin period of risk (MPoR) handling. Where closed-form evaluation is available for a given product/model pair, the engine can also use **analytical metric evaluation** instead of Monte Carlo.
+Metrics are available at the **product** and **netting-set** level, including collateralized exposure profiles with margin period of risk (MPoR) handling. Where closed-form evaluation is available for a given product/model pair, the engine can use analytical instrument valuation through the controller's `valuation_mode`. Conditional analytical exposures still use simulated paths. See the [graph-only execution architecture](docs/execution_graph.md).
 
 ### Sensitivities & AAD
 

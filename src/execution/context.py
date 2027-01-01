@@ -8,7 +8,7 @@ from graph.core import Phase, ValueStore
 
 
 def clone_contracts(value, *, snapshot_constants=False):
-    """Clone request-bearing contracts while preserving differentiable inputs.
+    """Clone contracts while preserving differentiable inputs.
 
     CSE keys describe a frozen contract configuration. Snapshot constant
     tensors at compilation so later mutations cannot invalidate shared nodes.
@@ -49,11 +49,9 @@ def run_model(model):
 @dataclass
 class RunContext:
     controller: object
-    products: list
     netting_sets: list
     metrics: list
     regression_function: object
-    composites: list
     parameters: tuple = ()
     random_streams: tuple = ()
     values: ValueStore = field(default_factory=ValueStore)

@@ -3,7 +3,6 @@ from common.packages import *
 from common.enums import SimulationScheme
 from models.model import Model
 from typing import Union, List, Optional, Sequence, Dict, Set
-from request_interface.request_interface import AtomicRequest, AtomicRequestType
 
 class MonteCarloEngine:
     """Monte Carlo engine to simulate paths for pre and main sim."""

@@ -3,15 +3,13 @@ from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
 from time import perf_counter
-from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from common.packages import FLOAT, device
 from controller.controller import SimulationController
-from graph.valuation import ExecutionMode
 from maths.maths import FuzzyLogicSmoothingType
 from maths.regression import PolyomialRegression
 from metrics.ce_metric import CEMetric
@@ -19,7 +17,6 @@ from metrics.cva_metric import CVAMetric
 from metrics.eepe_metric import EEPEMetric
 from metrics.ene_metric import ENEMetric
 from metrics.epe_metric import EPEMetric
-from metrics.metric import Metric
 from metrics.pfe_metric import PFEMetric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
@@ -53,7 +50,6 @@ _CLASSES = {cls.__name__: cls for cls in (
 )}
 _ENUMS = {cls.__name__: cls for cls in (
     AsianAveragingType, BarrierOptionType, BasketOptionType, OptionType, IRSType,
-    Metric.EvaluationType,
 )}
 
 
@@ -77,7 +73,7 @@ def instantiate(value):
                 raise ValueError(f"Unsupported storage configuration method: {method}")
             getattr(config, method)(*args)
         return config
-    kwargs = instantiate(value["kwargs"])
+    kwargs = instantiate({key: item for key, item in value["kwargs"].items() if key != "evaluation_type"})
     if "hazard_rates" in kwargs:
         kwargs["hazard_rates"] = {float(k): v for k, v in kwargs["hazard_rates"].items()}
     if "correlation_matrix" in kwargs:
@@ -107,7 +103,7 @@ def reference_environment(threads=1):
     original_threads = torch.get_num_threads()
     torch.set_num_threads(threads)
     try:
-        # The legacy engine seeds PyTorch globally; isolate that side effect.
+        # The simulation engine seeds PyTorch globally; isolate that side effect.
         with torch.random.fork_rng(devices=[]):
             yield
     finally:
@@ -115,7 +111,7 @@ def reference_environment(threads=1):
 
 
 class DiagnosticController(SimulationController):
-    """Test-only pathwise observation of both execution architectures."""
+    """Test-only pathwise observation of the valuation graph."""
 
     capture_graph_diagnostics = True
 
@@ -143,46 +139,8 @@ class DiagnosticController(SimulationController):
                 self.diagnostic_arrays[f"{prefix}/netted_exposure_profiles"] = as_array(context.values.get(netting.exposure_profiles))
                 self.diagnostic_arrays[f"{prefix}/unsecured_exposures"] = as_array(context.values.get(netting.unsecured_exposures))
 
-    def _evaluate_product(self, product, resolved_requests):
-        prefix = f"diagnostics/trade_{product.product_id}"
-        original = product.compute_normalized_cashflows
-        event = 0
 
-        def observe(*args, **kwargs):
-            nonlocal event
-            state, cashflows = original(*args, **kwargs)
-            self.diagnostic_arrays[f"{prefix}/event_{event}/cashflows"] = as_array(cashflows)
-            if state is not None:
-                self.diagnostic_arrays[f"{prefix}/event_{event}/state"] = as_array(state)
-            event += 1
-            return state, cashflows
-
-        # This wrapper is active only in MAIN, not during LSM backward induction.
-        with patch.object(product, "compute_normalized_cashflows", observe):
-            outputs = super()._evaluate_product(product, resolved_requests)
-        for key, value in outputs.items():
-            self.diagnostic_arrays[f"{prefix}/{key}"] = as_array(value)
-        return outputs
-
-    def _evaluate_netting_set_from_accumulator(self, netting_set_idx, netting_set,
-                                               netting_set_accumulator, *args, **kwargs):
-        prefix = f"diagnostics/netting_set_{netting_set_idx}"
-        for key, value in netting_set_accumulator.items():
-            self.diagnostic_arrays[f"{prefix}/netted_{key}"] = as_array(value)
-        original = netting_set.compute_unsecured_exposure_profiles
-
-        def observe(*a, **kw):
-            unsecured = original(*a, **kw)
-            self.diagnostic_arrays[f"{prefix}/unsecured_exposures"] = as_array(unsecured)
-            return unsecured
-
-        with patch.object(netting_set, "compute_unsecured_exposure_profiles", observe):
-            return super()._evaluate_netting_set_from_accumulator(
-                netting_set_idx, netting_set, netting_set_accumulator, *args, **kwargs
-            )
-
-
-def build_controller(point, *, diagnostics=None, execution_mode=ExecutionMode.LEGACY):
+def build_controller(point, *, diagnostics=None, enable_graph_cse=True):
     config = point["simulation"]
     model = instantiate(point["model"])
     netting_sets = instantiate(point["netting_sets"])
@@ -192,10 +150,20 @@ def build_controller(point, *, diagnostics=None, execution_mode=ExecutionMode.LE
                 product.smoothing_type = FuzzyLogicSmoothingType[config["smoothing"]]
     metrics = RiskMetrics(metrics=instantiate(point["metrics"]),
                           exposure_timeline=np.asarray(point["exposure_timeline"], dtype=float))
+    # Translate the frozen v1 scenario's valuation choices into explicit controller modes.
+    analytical_pv = any(
+        item["type"] == "PVMetric" and item["kwargs"].get("evaluation_type", {}).get("value") == "ANALYTICAL"
+        for item in point["metrics"]
+    )
+    analytical_exposure = all(item["type"] in {"PVMetric", "EPEMetric", "PFEMetric"}
+                              for item in point["metrics"])
     cls = DiagnosticController if (point["diagnostics"] if diagnostics is None else diagnostics) else SimulationController
     controller = cls(
         netting_sets=netting_sets, model=model, risk_metrics=metrics,
-        execution_mode=execution_mode,
+        enable_graph_cse=enable_graph_cse,
+        valuation_mode=ValuationMode.ANALYTICAL_IF_AVAILABLE if analytical_pv else ValuationMode.MONTE_CARLO,
+        exposure_valuation_mode=(ValuationMode.ANALYTICAL_IF_AVAILABLE if analytical_exposure
+                                 else ValuationMode.MONTE_CARLO),
         num_paths_mainsim=config["num_paths_mainsim"],
         num_paths_presim=config["num_paths_presim"], num_steps=config["num_steps"],
         simulation_scheme=SimulationScheme[config["scheme"]],
@@ -204,7 +172,6 @@ def build_controller(point, *, diagnostics=None, execution_mode=ExecutionMode.LE
     )
     if config["derivative_order"] == 2:
         controller.compute_higher_derivatives()
-    # Do not silently label a legacy analytical exposure as a regression valuation.
     return controller
 
 
@@ -225,11 +192,11 @@ def extract_results(controller, results, point):
         "model_parameters": results.get_model_param_names(),
         "uses_pre_simulation": bool(controller.requires_regression),
         "analytical_exposure_by_trade": [
-            bool(controller._can_use_analytic_exposure_for_product(p))
+            bool(controller.uses_analytical_exposure(p))
             for p in controller.products
         ],
         "analytical_pv_only_by_trade": [
-            bool(controller._can_skip_monte_carlo_for_product(p))
+            bool(controller.uses_analytical_pv(p))
             for p in controller.products
         ],
     }
@@ -254,12 +221,12 @@ def extract_results(controller, results, point):
     return arrays, labels
 
 
-def run_point(point, *, tape=None, diagnostics=None, manage_environment=True, execution_mode=ExecutionMode.LEGACY):
+def run_point(point, *, tape=None, diagnostics=None, manage_environment=True, enable_graph_cse=True):
     env = reference_environment(point["simulation"]["threads"]) if manage_environment else nullcontext()
     tape_context = tape.active() if tape is not None else nullcontext()
     with env, tape_context:
         start = perf_counter()
-        controller = build_controller(point, diagnostics=diagnostics, execution_mode=execution_mode)
+        controller = build_controller(point, diagnostics=diagnostics, enable_graph_cse=enable_graph_cse)
         before_run = perf_counter()
         results = controller.run_simulation()
         end = perf_counter()

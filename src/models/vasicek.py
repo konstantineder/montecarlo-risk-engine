@@ -1,5 +1,6 @@
 from models.model import *
-from request_interface.request_interface import AtomicRequest, AtomicRequestType
+from common.enums import ModelRequestType
+from graph.model_requests import ModelRequestNode
 from typing import List, Any
 
 class VasicekModel(Model):
@@ -129,28 +130,28 @@ class VasicekModel(Model):
     
     def resolve_request(
         self, 
-        req: AtomicRequest, 
+        req: ModelRequestNode,
         asset_id: str, 
         state: torch.Tensor
     ) -> torch.Tensor:
         """# Resolve requests posed by all products and at each exposure timepoint."""
-        if req.request_type == AtomicRequestType.SPOT:
+        if req.request_type == ModelRequestType.SPOT:
             return state[:,0] 
-        elif req.request_type == AtomicRequestType.DISCOUNT_FACTOR:
+        elif req.request_type == ModelRequestType.DISCOUNT_FACTOR:
             time = req.time1
             rate=state[:,0]
             return self.compute_bond_price(self.calibration_date,time,rate)
-        elif req.request_type == AtomicRequestType.FORWARD_RATE:
+        elif req.request_type == ModelRequestType.FORWARD_RATE:
             time1 = req.time1
             time2 = req.time2
             rate = state[:,0] 
             return self.compute_bond_price(time1,time2,rate)
-        elif req.request_type == AtomicRequestType.LIBOR_RATE:
+        elif req.request_type == ModelRequestType.LIBOR_RATE:
             time1 = req.time1
             time2 = req.time2
             rate=state[:,0] 
             bond_price=self.compute_bond_price(time1,time2,rate)
             return (1/bond_price-1)/(time2-time1)
-        elif req.request_type == AtomicRequestType.NUMERAIRE:
+        elif req.request_type == ModelRequestType.NUMERAIRE:
             log_B_t=state[:,1]
             return torch.exp(log_B_t) 

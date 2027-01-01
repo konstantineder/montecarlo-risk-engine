@@ -1,6 +1,6 @@
 from models.model import *
 from maths.maths import compute_degree_of_truth
-from request_interface.request_interface import AtomicRequestType
+from common.enums import ModelRequestType
 
 import torch
 import torch.nn.functional as F
@@ -255,24 +255,24 @@ class HestonModel(Model):
     def resolve_request(self, req, asset_id, state):
         """Resolve requests posed by all products and at each exposure timepoint."""
 
-        if req.request_type == AtomicRequestType.SPOT:
+        if req.request_type == ModelRequestType.SPOT:
             log_spot = state[:,0] 
             return torch.exp(log_spot)
-        elif req.request_type == AtomicRequestType.DISCOUNT_FACTOR:
+        elif req.request_type == ModelRequestType.DISCOUNT_FACTOR:
             t = req.time1
             rate=self.get_rate()
             return torch.exp(-rate * (t - self.calibration_date))
-        elif req.request_type == AtomicRequestType.FORWARD_RATE:
+        elif req.request_type == ModelRequestType.FORWARD_RATE:
             t1 = req.time1
             t2 = req.time2
             rate=self.get_rate()
             return torch.exp(rate * (t2-t1))
-        elif req.request_type == AtomicRequestType.LIBOR_RATE:
+        elif req.request_type == ModelRequestType.LIBOR_RATE:
             t1 = req.time1
             t2 = req.time2
             rate=self.get_rate()
             return (torch.exp(rate * (t2-t1))-1)/(t2-t1)
-        elif req.request_type == AtomicRequestType.NUMERAIRE:
+        elif req.request_type == ModelRequestType.NUMERAIRE:
             t = req.time1
             rate=self.get_rate()
             return torch.exp(rate * (t - self.calibration_date))

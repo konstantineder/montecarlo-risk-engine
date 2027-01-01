@@ -3,10 +3,9 @@ from context import *
 import pytest
 import math
 
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
-from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from models.black_scholes import BlackScholesModel
@@ -26,12 +25,13 @@ def test_simulation_results_named_access_for_duplicate_products():
         ],
         model=model,
         risk_metrics=RiskMetrics(
-            metrics=[PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)]
+            metrics=[PVMetric()]
         ),
         num_paths_mainsim=1,
         num_paths_presim=0,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_ONLY,
         differentiate=True,
     )
 
@@ -57,12 +57,13 @@ def test_simulation_results_accepts_netting_set_and_metric_keywords():
         netting_sets=[NettingSet(name=product.get_name(), products=[product])],
         model=model,
         risk_metrics=RiskMetrics(
-            metrics=[PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)]
+            metrics=[PVMetric()]
         ),
         num_paths_mainsim=1,
         num_paths_presim=0,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_ONLY,
         differentiate=True,
     )
 

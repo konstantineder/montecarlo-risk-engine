@@ -1,4 +1,4 @@
-"""Immutable timeline information shared by the graph and legacy controller."""
+"""Immutable timeline information for graph compilation and execution."""
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 

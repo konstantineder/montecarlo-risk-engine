@@ -1,7 +1,7 @@
 from context import *
 
 from common.packages import *
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 import numpy as np
 import matplotlib.pyplot as plt
 import os
@@ -53,6 +53,7 @@ if __name__ == "__main__":
         num_paths_presim=num_paths_presim,
         num_steps=num_steps,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        exposure_valuation_mode=ValuationMode.ANALYTICAL_IF_AVAILABLE,
         differentiate=False,
     )
 

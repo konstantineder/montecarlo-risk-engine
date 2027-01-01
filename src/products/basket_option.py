@@ -1,5 +1,4 @@
 from products.product import *
-from request_interface.request_interface import AtomicRequestType, AtomicRequest
 from collections import defaultdict
 from typing import Tuple
 from products.valuation_kernels import basket_average, geometric_basket_price
@@ -14,7 +13,6 @@ class BasketOption(Product):
     Provides both arithmetic and geometric payoff at maturity
     using constum defined weights for assets in basket
     """
-    graph_supported = True
 
     def __init__(
         self,
@@ -41,14 +39,6 @@ class BasketOption(Product):
         self.basket_option_type=basket_option_type
         self.use_variation_reduction=use_variation_reduction
 
-        self.numeraire_requests={
-            0: AtomicRequest(AtomicRequestType.NUMERAIRE,maturity)
-        }
-        self.spot_requests={
-            (0, asset_id): AtomicRequest(AtomicRequestType.SPOT)
-            for asset_id in asset_ids
-        }
-    
     def payoff(self, spots, model):
         if self.use_variation_reduction:
             return self.payoff_variation_reduction(spots,model)
@@ -67,20 +57,6 @@ class BasketOption(Product):
         correction_term=self.compute_pv_analytically(model)
 
         return payoff_classical-payoff_reduction+correction_term
-    
-    def _get_spots_for_basket(self, resolved_requests: list[dict[Tuple[int, str], torch.Tensor]], time_idx: int) -> torch.Tensor:
-        spots = []
-        for asset_id in self.asset_ids:
-            spot = self.get_resolved_atomic_request(
-                resolved_atomic_requests=resolved_requests[0],
-                request_type=AtomicRequestType.SPOT,
-                time_idx=time_idx,
-                asset_id=asset_id
-            )
-            spots.append(spot)
-
-        result = torch.stack(spots, dim=1)
-        return result
 
     def build_payoff_graph(self, builder, trade_index, phase, values):
         from graph.core import Phase
@@ -102,19 +78,10 @@ class BasketOption(Product):
         return builder.register(AddNode(phase, (difference, correction)))
 
     def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
-        return builder.build_terminal_event(
-            trade_index, phase, state, [self.spot_requests[(0, asset)] for asset in self.asset_ids],
-            self.numeraire_requests[0], stack=True
-        )
-
-    def compute_normalized_cashflows(self, time_idx, model, resolved_requests, regression_RegressionFunction=None, state=None):
-        spots = torch.stack(
-            [resolved_requests[0][self.spot_requests[(0, asset_id)].handle] for asset_id in self.asset_ids],
-            dim=1,
-        )
-        numeraire = resolved_requests[0][self.numeraire_requests[0].handle]
-        normalized = self.payoff(spots, model) / numeraire
-        return state, normalized.unsqueeze(1)
+        date = float(self.product_timeline[event_index])
+        spots = tuple(builder.spot(phase, asset, date) for asset in self.asset_ids)
+        return builder.build_terminal_event(trade_index, phase, state, spots,
+                                            builder.numeraire(phase, date), stack=True)
 
     def compute_pv_analytically(self, model):
         return geometric_basket_price(model, self.maturity, self.strike, self.weights, self.option_type)

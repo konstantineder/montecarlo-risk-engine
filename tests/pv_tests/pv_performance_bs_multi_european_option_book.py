@@ -7,11 +7,10 @@ import torch
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src")))
 
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from common.packages import device
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
-from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from models.black_scholes_multi import BlackScholesMulti
@@ -83,7 +82,7 @@ def run_benchmark(
         strikes=strikes,
     )
     netting_set = NettingSet(name="bs_multi_european_option_book", products=products)
-    pv_metric = PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)
+    pv_metric = PVMetric()
     controller = SimulationController(
         netting_sets=[netting_set],
         model=model,
@@ -92,6 +91,7 @@ def run_benchmark(
         num_paths_presim=0,
         num_steps=num_steps,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_ONLY,
         differentiate=False,
     )
 
@@ -111,7 +111,7 @@ def run_benchmark(
         "num_paths": num_paths,
         "num_steps": num_steps,
         "timeline_size": int(controller.simulation_timeline.numel()),
-        "evaluation_type": pv_metric.evaluation_type.name.lower(),
+        "evaluation_type": controller.valuation_mode.value,
         "pv": pv,
         "mc_error": mc_error,
         "total_seconds": elapsed,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from bisect import bisect_right
 
 from models.model import *
-from request_interface.request_interface import AtomicRequestType
+from common.enums import ModelRequestType
 
 
 class SchwartzTwoFactorModel(Model):
@@ -196,20 +196,20 @@ class SchwartzTwoFactorModel(Model):
         return torch.cat([log_spot_next, short_next, long_next], dim=1)
 
     def resolve_request(self, req, asset_id, state):
-        if req.request_type == AtomicRequestType.SPOT:
+        if req.request_type == ModelRequestType.SPOT:
             return torch.exp(state[:, 0])
-        if req.request_type == AtomicRequestType.DISCOUNT_FACTOR:
+        if req.request_type == ModelRequestType.DISCOUNT_FACTOR:
             t = req.time1
             return torch.exp(-self.get_rate() * (t - self.calibration_date))
-        if req.request_type == AtomicRequestType.FORWARD_RATE:
+        if req.request_type == ModelRequestType.FORWARD_RATE:
             t1 = req.time1
             t2 = req.time2
             return torch.exp(self.get_rate() * (t2 - t1))
-        if req.request_type == AtomicRequestType.LIBOR_RATE:
+        if req.request_type == ModelRequestType.LIBOR_RATE:
             t1 = req.time1
             t2 = req.time2
             return (torch.exp(self.get_rate() * (t2 - t1)) - 1) / (t2 - t1)
-        if req.request_type == AtomicRequestType.NUMERAIRE:
+        if req.request_type == ModelRequestType.NUMERAIRE:
             t = req.time1
             return torch.exp(self.get_rate() * (t - self.calibration_date))
 

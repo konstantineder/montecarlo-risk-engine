@@ -1,6 +1,5 @@
 from products.product import *
 from maths.maths import compute_degree_of_truth
-from request_interface.request_types import AtomicRequestType, AtomicRequest
 import numpy as np
 from typing import Optional, Sequence
 
@@ -13,7 +12,6 @@ class BarrierOptionType(Enum):
 # Barrier Option implementation
 # Supports both single barrier and double barrier options
 class BarrierOption(Product):
-    graph_supported = True
 
     def __init__(
         self, 
@@ -51,16 +49,6 @@ class BarrierOption(Product):
         self.use_seed = 12345
         self.rng = np.random.default_rng(12345)
 
-        self.numeraire_requests = {
-            idx: AtomicRequest(AtomicRequestType.NUMERAIRE, t)
-            for idx, t in enumerate(self.modeling_timeline)
-        }
-        asset_id = self.get_asset_id()
-        self.spot_requests = {
-            (idx, asset_id): AtomicRequest(AtomicRequestType.SPOT)
-            for idx in range(len(self.modeling_timeline))
-        }
-    
     def set_use_brownian_bridge(self):
         self.use_brownian_bridge = True
 
@@ -237,7 +225,6 @@ class BarrierOption(Product):
             barrier_option_type2=self.barrier_option_type2,
         )
 
-            
     def payoff(self, spots, model):
             if self.use_brownian_bridge==True:
                 return self.compute_payoff_with_brownian_bridge(spots, model)
@@ -302,14 +289,6 @@ class BarrierOption(Product):
             else:
                 return NotImplementedError(f"Analytical method for {self.barrier_option_type1} not yet implemented")
 
-    
-    def get_graph_event_requests(self, event_index):
-        return (
-            [request.handle for request in self.spot_requests.values()]
-            + [self.numeraire_requests[len(self.product_timeline) - 1].handle],
-            [],
-        )
-
     def build_payoff_graph(self, builder, trade_index, phase, values):
         from graph.nodes import BarrierPayoffNode, BrownianBridgePayoffNode
         if self.use_brownian_bridge:
@@ -326,20 +305,12 @@ class BarrierOption(Product):
         ))
 
     def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        spots = tuple(builder.spot(phase, self.get_asset_id(), float(date))
+                      for date in self.modeling_timeline)
+        # Preserve the established monitoring-grid numeraire convention for numerical parity.
+        payment_date = float(self.modeling_timeline[len(self.product_timeline) - 1])
+        numeraire = builder.numeraire(phase, payment_date)
         return builder.build_terminal_event(
-            trade_index, phase, state,
-            [self.spot_requests[(index, self.get_asset_id())] for index in range(len(self.modeling_timeline))],
-            self.numeraire_requests[len(self.product_timeline) - 1], stack=True
+            trade_index, phase, state, spots, numeraire,
+            stack=True,
         )
-
-    def compute_normalized_cashflows(self, time_idx, model, resolved_requests, regression_RegressionFunction=None, state=None):
-        monitored_paths = torch.stack(
-            [
-                resolved_requests[0][self.spot_requests[(idx, self.get_asset_id())].handle]
-                for idx in range(len(self.modeling_timeline))
-            ],
-            dim=1,
-        )
-        numeraire = resolved_requests[0][self.numeraire_requests[len(self.product_timeline)-1].handle]
-        normalized = self.payoff(monitored_paths, model) / numeraire
-        return state, normalized.unsqueeze(1)

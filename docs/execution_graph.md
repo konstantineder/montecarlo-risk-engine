@@ -1,14 +1,14 @@
-# Execution architecture (MCE-002–MCE-009)
+# Graph-only valuation architecture
 
-The controller supports both implementations. The graph path is the default
-(`ExecutionMode.AUTO`) for registered built-in products. Custom product classes
-must explicitly opt in; otherwise AUTO uses the legacy implementation for the
-whole portfolio. GRAPH is strict and rejects an unregistered product.
+`SimulationController` always constructs and executes a valuation DAG. There is
+no alternate controller, mutable request handle, request plan or composite
+request registry. All built-in trade products implement native graph operations.
+Equity implements the underlying-value interface rather than a standalone trade.
 
 ## Controller API
 
 ```python
-from common.enums import ExecutionMode, SimulationScheme, ValuationMode
+from common.enums import SimulationScheme, ValuationMode
 from controller.controller import SimulationController
 
 controller = SimulationController(
@@ -19,7 +19,6 @@ controller = SimulationController(
     num_paths_presim=10_000,
     num_steps=4,
     simulation_scheme=SimulationScheme.ANALYTICAL,
-    execution_mode=ExecutionMode.GRAPH,
     valuation_mode=ValuationMode.ANALYTICAL_IF_AVAILABLE,
     differentiate=True,
 )
@@ -28,61 +27,82 @@ results = controller.run_simulation()
 
 | Valuation mode | Behavior |
 |---|---|
-| `None` (default) | Preserve the historical estimator, including metric-level analytical PV and European BS exposure shortcuts. |
-| `MONTE_CARLO` | Always use numerical PV and LSM continuation instead of direct analytical valuation. Explicit product-level features such as control variates remain in place. |
-| `ANALYTICAL_IF_AVAILABLE` | Use a supported analytical PV and/or conditional exposure formula and fall back to Monte Carlo where unavailable. Exposure distributions still require simulated paths. |
-| `ANALYTICAL_ONLY` | Require an analytical PV and no path-dependent requests. Reject exposure metrics and unsupported product/model combinations rather than silently simulating. |
+| `MONTE_CARLO` (default) | Numerical PV and LSM continuation. Explicit product features such as control variates remain in place. |
+| `ANALYTICAL_IF_AVAILABLE` | Supported analytical PV and conditional exposure formulas; Monte Carlo where unavailable. Exposure distributions still require simulated paths. |
+| `ANALYTICAL_ONLY` | Require analytical PV with no model path requests. Reject exposure metrics and unsupported product/model combinations. |
 
-The valuation mode is independent of the path simulation scheme (exact,
-Euler, QE). Explicit valuation modes require graph execution. The old
-`ExecutionMode.LEGACY` remains available for comparisons.
+Valuation mode is independent of path simulation scheme (exact, Euler, QE).
+The optional `exposure_valuation_mode` explicitly overrides the conditional
+exposure method while leaving PV controlled by `valuation_mode`. For example,
+`valuation_mode=MONTE_CARLO, exposure_valuation_mode=ANALYTICAL_IF_AVAILABLE`
+selects numerical PV and conditional analytical exposures where supported.
+Without an override, exposure valuation follows the controller mode.
 
-## Layers and dependencies
+### Migration from the previous API
 
-- **MCE-002:** `execution.plan.ExecutionPlan` contains immutable simulation,
-  reporting, collateral query and product timeline mappings, including
-  backward LSM steps. `graph.requests.RequestPlanner` assigns typed atomic
-  and composite handles, independent of resolution. Atomic identity includes
-  observation time, asset, request type, request ID and contractual dates.
-- **MCE-003:** `execution.context.RunContext` owns paths, a value store and a
-  fresh model Cholesky cache. Bound product and metric copies isolate the
-  legacy integer-handle API from the original contracts. Regression coefficients
-  are normal node outputs, not mutable product fields. A compiled program can
-  be executed with fresh contexts from its bindings.
-- **MCE-004:** frozen, polymorphic nodes expose `evaluate(inputs, context)`.
-  The registry performs safe structural common-subexpression elimination.
-  The compiler validates dependencies, detects cycles and phase inversions,
-  sorts topologically and prunes unused nodes. The executor does not dispatch
-  by product, model or operation enum.
-- **MCE-005:** European payoff, underlying/model requests, discounting,
-  regression basis, regression fit and continuation are separate nodes.
-- **MCE-006:** a single `AnalyticalValueNode` delegates to an
-  explicit analytical formula; `AnalyticalValuation` selects the valuation policy. Conditional valuation uses resolved state
-  inputs; static PV needs no simulated paths. The selected asset's model comes
-  from ModelConfig, not a second parameter-node hierarchy.
-- **MCE-007:** backward PRE fits consume later exercise fits; chronological MAIN
-  state transitions consume the PRE coefficients explicitly. Bermudan, American,
-  FlexiCall and Storage use the existing vectorized exercise/action formulas.
-- **MCE-008:** Binary, Basket, Asian and discrete Barrier payoffs use payoff and
-  discount nodes. Asian observation matrices and averages can be shared.
-  Bonds, swaps and stochastic bridge barriers construct explicit valuation
-  operations; their established cashflow mathematics are retained.
-- **MCE-009:** metrics still inherit from Metric and declare their pathwise
-  requirements. Their graph nodes delegate evaluation to the metric instance.
-  Signed trade paths are summed before thresholds/MPoR and risk metrics.
-  Analytical PV contributions are combined with numerical PV, whose standard
-  error is computed from the aggregated numerical cashflows. CVA requests are
-  explicit model request dependencies.
+- Remove `execution_mode`, `ExecutionMode`, `uses_graph`, and `graph_supported`.
+- Move metric-level `evaluation_type` to controller-level `valuation_mode`.
+  Metric classes still inherit `Metric` and reduce the requested quantities.
+- Use `enable_graph_cse` instead of `enable_product_cse`.
+- Build custom product and underlying graphs explicitly. New subclasses of a
+  graph-native product can inherit its graph methods. If they change financial
+  behavior, they must override the corresponding graph construction method.
+  There is no callback fallback to the old cashflow or request routines.
+- Model implementations receive the immutable `ModelRequestNode` directly in
+  `resolve_request`. Its enum is `common.enums.ModelRequestType`.
+
+## Layers
+
+1. `execution.plan.ExecutionPlan`: immutable simulation, reporting and collateral
+   date mappings, and backward LSM steps for each trade.
+2. `graph.model_requests.ValuationGraphBuilder`: one graph registry and timeline
+   mapping, with helpers `model_request`, `spot`, `numeraire`, and `tensor`.
+3. `graph.product_graph.ProductGraphBuilder`: constructs backward regression and
+   chronological state/cashflow operations. `Product.build_event_graph`,
+   `build_payoff_graph`, `build_underlying_graph`, `build_analytical_graph`, and
+   `build_state_lookup_graph` expose product-specific construction.
+4. `graph.metric_graph.MetricGraphBuilder`: sums signed pathwise trade outputs,
+   applies collateral and creates metric nodes. `Metric.build_model_inputs`
+   adds model quantity dependencies directly (e.g. CVA survival probabilities).
+5. `graph.core.NodeRegistry` and `GraphCompiler`: structural deduplication,
+   dependency validation, pruning of unreachable operations from the schedule,
+   topological and phase ordering.
+6. `GraphProgram`: compiled graph plus trade, netting and metric output handles.
+   `GraphBindings`: snapshotted metric/netting templates, differentiable tensor
+   bindings and random stream templates. No composite requests or request plan.
+7. `execution.context.RunContext`: fresh model cache, values and lazily generated
+   paths for one invocation. `GraphExecutor` evaluates the schedule; the
+   controller extracts metric outputs and computes requested AAD derivatives.
+
+## Model quantities and underlying values
+
+`ModelRequestNode` is a frozen leaf identified by its phase, observation-time
+index, asset ID, request type, optional request ID and contractual dates. It
+resolves the appropriate model via `ModelConfig` when applicable. It is not
+translated from a separate request object.
+
+For example, an equity underlying is simply:
+
+```python
+def build_underlying_graph(self, builder, phase, observation_date):
+    return builder.spot(phase, self.get_asset_id(), observation_date)
+```
+
+Bond underlyings construct their observation-date-dependent payment schedules,
+model discount quantities and coupon value operations. Swaps compose the two
+leg graphs with a subtraction. No composite handle or binding is needed.
 
 ## Execution phases
 
 ```mermaid
 flowchart TD
-    Plan[Execution plan + request plan] --> Compile[Compile graph]
+    Plan[Execution plan] --> Build[Product and metric graph builders]
+    Build --> Registry[One node registry]
+    Registry --> Compile[Compile and schedule]
     Compile --> Static[STATIC analytical PV]
-    Compile --> PrePaths[PRE model requests]
+    Compile --> PrePaths[PRE model quantities]
     PrePaths --> Fit[Backward LSM regression]
-    Compile --> MainPaths[MAIN model requests]
+    Compile --> MainPaths[MAIN model quantities]
     Fit --> Transition[Forward state transitions]
     MainPaths --> Transition
     MainPaths --> Conditional[Analytical conditional values]
@@ -94,93 +114,59 @@ flowchart TD
     Metric --> Result[SimulationResults + AAD]
 ```
 
-## Structural common-subexpression elimination (MCE-011)
+## Structural common-subexpression elimination
 
 The registry interns frozen nodes directly by dataclass equality: operation
-type, execution phase, dependency handles and immutable operation configuration.
-No product-level CSE fields, equality keys or memoized `ProductOutputs` are
-needed. Every trade constructs its graph independently; structurally identical
-operations automatically receive the same handle. Trade output records remain
-separate, even when all their handles match.
+type, phase, dependency handles and immutable operation configuration. Every
+trade constructs its graph independently. Identical model quantities and
+operations receive the same handle; no product-level cache or request-level
+cache is needed. Trade output records retain their positions even if their
+handles match. PRE and MAIN paths are always distinct.
 
-Contract inputs are represented by `ConstantNode` (exact immutable tensor
-literal) or `ParameterNode` (identity of an independently bound tensor).
-Equal constant values share; distinct differentiable tensors never merge
-merely because their numerical values happen to agree. Non-differentiable
-contract inputs are snapshotted at compilation. The phase and all input
-handles are part of the node identity, including distinct PRE and MAIN paths.
+`ConstantNode` snapshots exact non-differentiable tensor literals. A
+`ParameterNode` represents an independently bound tensor, so separate tensors
+with identical numerical values are not conflated for AAD. Repeated use of the
+same tensor object binds to the same input. Brownian-bridge operations consume
+run-local random streams and are deliberately not interned.
 
-Products construct payoff, discount, state transition, underlying valuation
-and analytical operations with explicit dependencies. For example, a European
-call constructs a vanilla payoff with the spot and strike handles plus call/put
-and smoothing configuration. Equity underlyings return their spot request
-directly; bonds and swaps construct value operations from payment terms and
-discount requests. Analytical formulas likewise reference explicit contract
-inputs and the model's asset ID. The resulting payoff and cashflow handles
-propagate through regression targets, fits and continuation nodes automatically.
-
-Bermudan and FlexiCall exercise decisions share an explicit discrete-exercise
-operation. Storage uses a frozen one-step configuration (volume windows, rate
-curves, period, costs and terminal condition) and an explicit continuation grid.
-Brownian-bridge operations consume a run-local random stream and are deliberately
-not interned, even for identical dependencies. Custom products and custom
-underlyings may retain the legacy bound-node compatibility path; a custom
-product that opts into graph execution and changes a formula should supply
-the matching graph construction method.
-
-Netting sums identical primitive handles with their position multiplicity
-within each netting set, before nonlinear risk metrics and collateral. This
-is a separate graph aggregation optimization; it prevents large chains of
-repeated additions.
-
-The old PRE float32 cashflow accumulation is preserved. Sharing adjoints and
-grouping the final sum can cause minor floating-point rounding; frozen reference
-tolerances are unchanged.
-
-`SimulationController(enable_graph_cse=False)` disables node interning and
-multiplicity grouping for A/B evaluation. The previous `enable_product_cse`
-name remains a compatibility alias. Request planning still interns identical
-atomic request identities, and local input bindings remain consistent.
-The CVA benchmark supports:
+Netting groups identical handles by position multiplicity within each netting
+set before nonlinear metrics and collateral. `enable_graph_cse=False` disables
+registry interning (including model request nodes) and multiplicity grouping;
+shared tensor identity is still preserved.
 
 ```bash
-python tests/exposure_tests/cva_perfprmance_large_netting_set.py
+python tests/exposure_tests/cva_perfprmance_large_netting_set.py --valuation-mode monte_carlo
+python tests/exposure_tests/cva_perfprmance_large_netting_set.py --valuation-mode analytical_if_available
 python tests/exposure_tests/cva_perfprmance_large_netting_set.py --no-graph-cse
-python tests/exposure_tests/cva_perfprmance_large_netting_set.py --execution-mode legacy
 ```
 
-The benchmark counts unique product outputs by their actual handles, not by
-contract-level equivalence labels. Total time includes independent construction
-of every product graph, so the removal of the product cache can increase
-compilation time even when the execution schedule is equally compact.
-The unoptimized full portfolio can require considerable memory because values
-are retained for the entire execution.
+The full unoptimized book may require considerable memory because values are
+retained throughout execution. Total runtime includes graph construction.
 
-## Numerical compatibility and scope
+## Numerical scope
 
-The frozen MCE-001 references are evaluated through both architectures on the
-same recorded raw random draws. Existing illustration scripts are untouched.
-The old PRE cashflow accumulation precision is deliberately retained; changing
-it changes the reference estimator. Other historical cashflow conventions
-(including monitoring-grid payment numeraires and swap leg request-index
-mapping) are preserved for numerical parity rather than corrected as part of
-the architecture migration.
+All frozen MCE-001 scenarios are checked against the graph-only engine with CSE
+both enabled and disabled using the original recorded random draws, tolerances
+and pathwise diagnostics. Historical scenario valuation choices are translated
+into explicit controller modes in the benchmark runner, not in production.
+The original NPZ and JSON baselines are not regenerated. Existing illustration
+scripts are retained and updated to use graph execution and diagnostics.
 
-The currently registered analytical formulas are European Black–Scholes PV
-and conditional exposure, and single-asset Black–Scholes binary PV. A
-ModelConfig formula is enabled only when the asset, discount and numeraire
-roles resolve to the same submodel. Existing standalone Heston Fourier,
-Vasicek bond-option and continuous-barrier formulas have not been registered
-as general analytical graph strategies; Heston remains available numerically.
-In particular, conditional Heston valuation needs the variance state and
-the existing SciPy Heston reference does not support PyTorch AAD.
+The established PRE accumulation precision, monitoring-grid payment numeraires
+for Asian/barrier products, and bond coupon conventions are preserved for
+numerical parity; they are not claims of mathematical correctness. Swap leg
+model inputs now use the actual leg observation dates rather than indexing the
+combined timeline with leg-local indices, which matters for different tenors.
 
-No regression batching, time vectorization, ValueStore lifetime management or
-global plan cache is included; those are subsequent work. The controller compiles a fresh
-program per run to avoid stale product configuration. The underlying
-`compile_program` and `GraphBindings.new_context` APIs allow explicit reuse
-of a program with its matching original contract configuration. CSE is
-deliberately conservative for custom compatibility callbacks and stochastic events.
+Analytical graph formulas currently cover European Black-Scholes PV and
+conditional exposure and single-asset Black-Scholes binary PV. A ModelConfig
+formula requires asset, discount and numeraire roles to resolve to the same
+submodel. Existing standalone Heston Fourier, Vasicek bond-option and continuous
+barrier reference formulas are not newly integrated into analytical valuation.
+Heston remains available for numerical valuation. No regression batching,
+ValueStore lifetime management, or global compiled-program cache is included.
+Each controller run compiles afresh; `compile_program` and
+`GraphBindings.new_context` allow explicit reuse with matching configuration.
 
 ## Verify
 

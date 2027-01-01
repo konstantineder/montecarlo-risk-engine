@@ -3,8 +3,8 @@ import numpy as np
 
 class PFEMetric(Metric):
     """Metric representing Potential Future Exposure."""
-    def __init__(self, quantile=0.95, evaluation_type=Metric.EvaluationType.NUMERICAL):
-        super().__init__(metric_type=MetricType.PFE, evaluation_type=evaluation_type)
+    def __init__(self, quantile=0.95):
+        super().__init__(metric_type=MetricType.PFE)
         self.quantile = quantile
 
     def get_name(self) -> str:
@@ -43,8 +43,6 @@ class PFEMetric(Metric):
         se = torch.sqrt(self.quantile * (1 - self.quantile) / (num_paths * f_q * f_q))
         return se
 
-    def evaluate_analytically(self, **kwargs):
-        raise NotImplementedError("Analytical PFE not implemented.")
 
     def evaluate_numerically(self, exposures: list[torch.Tensor], **kwargs) -> list[tuple[torch.Tensor, torch.Tensor]]:
         """

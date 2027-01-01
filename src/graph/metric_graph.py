@@ -23,7 +23,6 @@ class NettingOutputs:
 class MetricNode(Node):
     metric: int = 0
     netting_set: int = 0
-    request_handles: tuple[int, ...] = ()
     needs_pv: bool = False
     needs_exposure: bool = False
     has_pathwise_pv: bool = False
@@ -42,19 +41,17 @@ class MetricNode(Node):
         return metric.evaluate_graph(
             cfs=cfs, exposures=exposures, analytical_value=analytical_value,
             has_pathwise_pv=self.has_pathwise_pv,
-            resolved_requests=[dict(zip(self.request_handles, values)), {}],
+            model_inputs=tuple(values),
             netting_set=netting_set, model=context.model,
         )
 
 
 class MetricGraphBuilder:
-    def __init__(self, controller, registry, requests, metrics, netting_sets, metric_requests):
+    def __init__(self, controller, registry, metrics, netting_sets):
         self.controller = controller
         self.registry = registry
-        self.requests = requests
         self.metrics = metrics
         self.netting_sets = netting_sets
-        self.metric_requests = metric_requests
 
     def _sum(self, phase, initial, handles):
         result = self.registry.register(initial)
@@ -97,7 +94,7 @@ class MetricGraphBuilder:
         needs_pv = PathwisePrimitive.DISCOUNTED_CASHFLOWS in requirements
         needs_exposure = PathwisePrimitive.EXPOSURE_PROFILES in requirements
         has_pathwise_pv = needs_pv and inputs.has_pathwise_pv
-        handles = self.metric_requests[metric_index]
+        model_inputs = metric.build_model_inputs(self.registry, self.controller.execution_plan.reporting_dates)
         dependencies = []
         if needs_pv:
             dependencies.append(inputs.analytical_pv)
@@ -105,13 +102,12 @@ class MetricGraphBuilder:
             dependencies.append(inputs.cashflows)
         if needs_exposure:
             dependencies.append(inputs.unsecured_exposures)
-        dependencies.extend(self.requests.atomic(Phase.MAIN, handle) for handle in handles)
-        phase = Phase.MAIN if has_pathwise_pv or needs_exposure or handles else Phase.STATIC
+        dependencies.extend(model_inputs)
+        phase = Phase.MAIN if has_pathwise_pv or needs_exposure or model_inputs else Phase.STATIC
         return self.registry.register(MetricNode(
             phase, tuple(dependencies),
             metric=metric_index,
             netting_set=netting_index,
-            request_handles=handles,
             needs_pv=needs_pv,
             needs_exposure=needs_exposure,
             has_pathwise_pv=has_pathwise_pv,

@@ -26,8 +26,6 @@ class RiskMetrics:
                 "For exposure simulation at least one exposure time point needs to be provided."
 
             
-        for metric in self.metrics:
-            metric.set_requests(exposure_timeline)
             
         self.counterparty_ids: list[str] = []
         for metric in self.metrics:
@@ -47,14 +45,3 @@ class RiskMetrics:
 
     def requires_primitive(self, primitive: PathwisePrimitive) -> bool:
         return primitive in self._required_primitives
-                    
-    def evaluate(self,**kwargs) -> list[torch.Tensor]:
-        """Evaluate all metrics and return results as a list."""
-        results = []
-        for metric in self.metrics:
-            eval_val = metric.evaluate(**kwargs)
-            results.append(eval_val)
-        return results
-                
-            
-        

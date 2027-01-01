@@ -9,7 +9,7 @@ import numpy as np
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src")))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pv_tests")))
 
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from common.packages import device
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
@@ -78,6 +78,7 @@ def run_exposure_benchmark(
         num_paths_presim=num_paths_pre,
         num_steps=num_steps,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        exposure_valuation_mode=ValuationMode.ANALYTICAL_IF_AVAILABLE,
         differentiate=False,
     )
 

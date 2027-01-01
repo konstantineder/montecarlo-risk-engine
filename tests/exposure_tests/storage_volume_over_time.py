@@ -7,11 +7,11 @@ import os
 import sys
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
-from engine.engine import MonteCarloEngine
+from graph.core import GraphExecutor
+from graph.program import compile_program
 from maths.regression import PolyomialRegression
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
-from request_interface.request_interface import RequestInterface
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -24,7 +24,10 @@ from storage_s2f_cases import (  # noqa: E402
 
 
 def get_scenario(name: str):
-    return next(scenario for scenario in STORAGE_S2F_SCENARIOS if scenario.name == name)
+    for scenario in STORAGE_S2F_SCENARIOS:
+        if scenario.name == name:
+            return scenario
+    raise ValueError(f"Unknown storage scenario {name!r}. Available: {[s.name for s in STORAGE_S2F_SCENARIOS]}")
 
 
 def constraint_series(product, offsets, *, initial: bool):
@@ -44,8 +47,11 @@ def constraint_series(product, offsets, *, initial: bool):
 
 
 def plot_storage_volume_constraints(
-    scenario_name: str = "simplestorage6",
+    scenario_name: str = STORAGE_S2F_SCENARIOS[0].name,
     output_filename: str | None = None,
+    *,
+    num_paths_main: int = 10000,
+    num_paths_pre: int = 10000,
 ):
     print(f"Using device: {device}")
 
@@ -58,28 +64,19 @@ def plot_storage_volume_constraints(
         netting_sets=[netting_set],
         model=model,
         risk_metrics=RiskMetrics(metrics=[PVMetric()]),
-        num_paths_mainsim=10000,
-        num_paths_presim=10000,
+        num_paths_mainsim=num_paths_main,
+        num_paths_presim=num_paths_pre,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
         differentiate=False,
         regression_function=PolyomialRegression(degree=3),
     )
 
-    request_interface = RequestInterface(controller.model)
-    controller.perform_prepocessing(request_interface)
-
-    main_engine = MonteCarloEngine(
-        simulation_timeline=controller.simulation_timeline,
-        simulation_type=controller.simulation_scheme,
-        model=controller.model,
-        num_paths=controller.num_paths_mainsim,
-        num_steps=controller.num_steps,
-        is_pre_simulation=False,
-    )
-
-    paths = main_engine.generate_paths()
-    resolved_requests = request_interface.resolve_requests(paths)
+    controller.capture_graph_diagnostics = True
+    program, bindings = compile_program(controller)
+    context = bindings.new_context(controller)
+    with torch.random.fork_rng(devices=[]), torch.no_grad():
+        GraphExecutor().execute(program.graph, context)
 
     state_matrix = torch.full(
         (controller.num_paths_mainsim,),
@@ -92,14 +89,8 @@ def plot_storage_volume_constraints(
     plot_dates = [scenario.storage.start_date]
     volumes = [product.state_to_volume(0.0, state_matrix[:, 0]).detach().cpu()]
 
-    for time_idx in range(len(product.product_timeline)):
-        state_matrix, _ = product.compute_normalized_cashflows(
-            time_idx=time_idx,
-            model=controller.model,
-            resolved_requests=resolved_requests,
-            regression_function=controller.regression_function,
-            state_transition_matrix=state_matrix,
-        )
+    for time_idx, event_handle in enumerate(program.trades[0].events):
+        state_matrix, _ = context.values.get(event_handle)
 
         next_offset = float(product.next_action_dates[time_idx].item())
         offsets.append(next_offset)

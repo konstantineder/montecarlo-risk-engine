@@ -5,11 +5,10 @@ import pytest
 import torch
 
 from common.packages import FLOAT, device
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
 from metrics.epe_metric import EPEMetric
-from metrics.metric import Metric
 from metrics.pfe_metric import PFEMetric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
@@ -29,7 +28,7 @@ def test_netting_set_analytical_pv_sums_products():
     product_1 = EuropeanOption(Equity("eq"), 1.0, 90.0, OptionType.CALL)
     product_2 = EuropeanOption(Equity("eq"), 2.0, 110.0, OptionType.CALL)
     netting_set = NettingSet(name="equity_ns", products=[product_1, product_2])
-    pv_metric = PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)
+    pv_metric = PVMetric()
 
     controller = SimulationController(
         netting_sets=[netting_set],
@@ -39,6 +38,7 @@ def test_netting_set_analytical_pv_sums_products():
         num_paths_presim=0,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_ONLY,
         differentiate=False,
     )
 
@@ -76,7 +76,7 @@ def test_netting_set_analytical_multi_asset_pv_sums_products():
         asset_id="eq2",
     )
     netting_set = NettingSet(name="multi_equity_ns", products=[product_1, product_2])
-    pv_metric = PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)
+    pv_metric = PVMetric()
 
     controller = SimulationController(
         netting_sets=[netting_set],
@@ -86,6 +86,7 @@ def test_netting_set_analytical_multi_asset_pv_sums_products():
         num_paths_presim=0,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_ONLY,
         differentiate=False,
     )
 
@@ -120,6 +121,7 @@ def test_bs_european_exposure_does_not_require_regression():
         num_paths_presim=512,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_IF_AVAILABLE,
         differentiate=False,
     )
 
@@ -151,6 +153,7 @@ def test_bs_european_discounted_epe_matches_initial_pv_before_maturity():
         num_paths_presim=4096,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_IF_AVAILABLE,
         differentiate=False,
     )
 
@@ -372,7 +375,7 @@ def test_numerical_netting_set_pv_matches_sum_of_components_for_bs_multi():
     assert actual == pytest.approx(expected, abs=1e-10, rel=0.0)
 
 
-def test_family_executors_match_legacy_path_for_mixed_book():
+def test_native_graph_mixed_book_pv_is_finite():
     asset_ids = ["asset_1", "asset_2"]
     correlation_matrix = np.array([[1.0, 0.35], [0.35, 1.0]])
 
@@ -446,7 +449,7 @@ def test_family_executors_match_legacy_path_for_mixed_book():
     assert np.isfinite(mc_error)
 
 
-def test_family_executors_match_legacy_path_for_mixed_book_exposure_metrics():
+def test_native_graph_mixed_book_exposure_metrics_are_finite():
     asset_ids = ["asset_1", "asset_2"]
     correlation_matrix = np.array([[1.0, 0.35], [0.35, 1.0]])
     exposure_timeline = np.linspace(0.0, 1.5, 6)

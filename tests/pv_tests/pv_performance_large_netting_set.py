@@ -273,8 +273,8 @@ def run_benchmark(
     num_american: int = 1_800,
     num_flexicall: int = 700,
     num_storage: int = 100,
-    num_paths_main: int = 1_000,
-    num_paths_pre: int = 1_000,
+    num_paths_main: int = 100_000,
+    num_paths_pre: int = 10_000,
     num_steps: int = 1,
 ):
     asset_ids = [f"asset_{idx}" for idx in range(num_assets)]

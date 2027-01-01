@@ -3,11 +3,10 @@ from context import *
 import pytest
 import torch
 
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from controller.controller import SimulationController
 from maths.maths import compute_degree_of_truth, fuzzy_max
 from products.netting_set import NettingSet
-from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from models.black_scholes import BlackScholesModel
@@ -74,11 +73,12 @@ def test_controller_analytical_pv_second_derivatives_match_formula():
     controller = SimulationController(
         netting_sets=[NettingSet(name=product.get_name(), products=[product])],
         model=model,
-        risk_metrics=RiskMetrics(metrics=[PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)]),
+        risk_metrics=RiskMetrics(metrics=[PVMetric()]),
         num_paths_mainsim=1,
         num_paths_presim=0,
         num_steps=1,
         simulation_scheme=SimulationScheme.ANALYTICAL,
+        valuation_mode=ValuationMode.ANALYTICAL_ONLY,
         differentiate=True,
     )
     controller.compute_higher_derivatives()

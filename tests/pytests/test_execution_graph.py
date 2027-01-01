@@ -12,12 +12,11 @@ from common.enums import SimulationScheme
 from controller.controller import SimulationController
 from engine.engine import MonteCarloEngine
 from graph.core import GraphCompiler, GraphExecutor, Node, NodeHandle, NodeRegistry, Phase
-from graph.nodes import PathAverageNode, RegressionNode, StateTransitionNode, DiscreteExerciseNode
+from graph.nodes import PathAverageNode, RegressionNode, DiscreteExerciseNode
 from graph.program import compile_program
-from graph.requests import AtomicRequestKey, ModelRequestNode, RequestNamespace, RequestPlanner
-from graph.valuation import AnalyticalValueNode, ExecutionMode, ValuationMode
+from graph.model_requests import ModelRequestNode, ValuationGraphBuilder
+from graph.valuation import AnalyticalValueNode, ValuationMode
 from metrics.epe_metric import EPEMetric
-from metrics.metric import Metric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from models.black_scholes import BlackScholesModel
@@ -29,7 +28,7 @@ from products.binary_option import BinaryOption
 from products.equity import Equity
 from products.european_option import EuropeanOption, OptionType
 from products.netting_set import NettingSet
-from request_interface.request_types import AtomicRequest, AtomicRequestType
+from common.enums import ModelRequestType
 
 
 def european(asset=None, strike=100.0):
@@ -40,13 +39,13 @@ def bs(asset=None, spot=100.0):
     return BlackScholesModel(0., spot, .03, .2, asset_id=asset)
 
 
-def controller(products, *, model=None, metrics=None, dates=None, mode=None, differentiate=False):
+def controller(products, *, model=None, metrics=None, dates=None, mode=ValuationMode.MONTE_CARLO, differentiate=False):
     return SimulationController(
         [NettingSet("portfolio", products)], model or bs(),
         RiskMetrics(metrics or [PVMetric()], dates),
         num_paths_mainsim=1024, num_paths_presim=1024, num_steps=2,
         simulation_scheme=SimulationScheme.ANALYTICAL,
-        execution_mode=ExecutionMode.GRAPH, valuation_mode=mode,
+        valuation_mode=mode,
         differentiate=differentiate,
     )
 
@@ -83,16 +82,21 @@ def test_compiler_rejects_cycles_unknown_handles_and_phase_inversions():
         )
 
 
-def test_request_keys_include_asset_time_type_and_id():
-    planner = RequestPlanner((0., 1.))
-    request = AtomicRequest(AtomicRequestType.SPOT)
-    handle = planner.register_atomic(0., "x", request)
-    assert handle.namespace == RequestNamespace.ATOMIC
-    assert planner.register_atomic(0., "x", AtomicRequest(AtomicRequestType.SPOT)) == handle
-    assert planner.register_atomic(1., "x", AtomicRequest(AtomicRequestType.SPOT)) != handle
-    assert planner.register_atomic(0., "y", AtomicRequest(AtomicRequestType.SPOT)) != handle
-    assert planner.register_atomic(0., "x", AtomicRequest(AtomicRequestType.SPOT, id=1)) != handle
-    assert planner.register_atomic(0., "x", AtomicRequest(AtomicRequestType.NUMERAIRE)) != handle
+def test_model_request_identity_includes_phase_asset_time_type_and_id():
+    builder = ValuationGraphBuilder((0., 1.))
+    handle = builder.spot(Phase.MAIN, "x", 0.)
+    assert isinstance(handle, NodeHandle)
+    assert builder.spot(Phase.MAIN, "x", 0.) == handle
+    assert builder.spot(Phase.PRE, "x", 0.) != handle
+    assert builder.spot(Phase.MAIN, "x", 1.) != handle
+    assert builder.spot(Phase.MAIN, "y", 0.) != handle
+    assert builder.model_request(Phase.MAIN, ModelRequestType.SPOT, "x", 0., request_id=1) != handle
+    assert builder.numeraire(Phase.MAIN, 0.) != handle
+    a = builder.model_request(Phase.MAIN, ModelRequestType.FORWARD_RATE, "x", 0., time1=0., time2=1.)
+    b = builder.model_request(Phase.MAIN, ModelRequestType.FORWARD_RATE, "x", 0., time1=0., time2=2.)
+    assert a != b
+    no_cse = ValuationGraphBuilder((0.,), deduplicate=False)
+    assert no_cse.spot(Phase.MAIN, "x", 0.) != no_cse.spot(Phase.MAIN, "x", 0.)
 
 
 def test_identical_trades_share_requests_but_count_twice():
@@ -102,13 +106,12 @@ def test_identical_trades_share_requests_but_count_twice():
     program, _ = compile_program(sc)
     requests = [node for node in program.graph.nodes if isinstance(node, ModelRequestNode)]
     assert len(requests) == 2  # one spot and one numeraire
-    assert len(program.requests.composite) == 2  # separate bindings; shared graph operations
+    assert program.trades[0] == program.trades[1]
     result = sc.run_simulation()
     np.testing.assert_allclose(result.get_results("portfolio", "pv"), 2 * one.get_results("portfolio", "pv"))
     np.testing.assert_allclose(result.get_mc_error("portfolio", "pv"), 2 * one.get_mc_error("portfolio", "pv"))
-    assert first.numeraire_requests[0].handle is None
-    assert first.underlying_requests[0].get_handle() is None
-    assert first.regression_coeffs is None
+    assert not hasattr(first, "numeraire_requests")
+    assert not hasattr(first, "regression_coeffs")
 
 
 def test_analytical_only_avoids_path_generation_and_supports_model_config():
@@ -133,10 +136,10 @@ def test_analytical_only_rejects_missing_formula_and_pathwise_metrics():
                    mode=ValuationMode.ANALYTICAL_ONLY).run_simulation()
 
 
-def test_monte_carlo_policy_overrides_analytic_metric_and_exposure_shortcut():
+def test_monte_carlo_policy_uses_regression_instead_of_analytical_nodes():
     trade = european()
     sc = controller(
-        [trade], metrics=[PVMetric(Metric.EvaluationType.ANALYTICAL), EPEMetric()],
+        [trade], metrics=[PVMetric(), EPEMetric()],
         dates=[0., .5, 1.], mode=ValuationMode.MONTE_CARLO,
     )
     program, _ = compile_program(sc)
@@ -176,29 +179,22 @@ def test_reusable_plan_and_run_contexts_have_no_shared_coefficients():
     torch.testing.assert_close(first.values.get(handle)[0][0], second.values.get(handle)[0][0])
     assert first.paths[Phase.PRE] is not second.paths[Phase.PRE]
     assert first.model._cholesky is not second.model._cholesky
-    assert first.products[0].regression_coeffs is None
-    assert second.products[0].regression_coeffs is None
-    assert trade.regression_coeffs is None
-    assert any((isinstance(node, StateTransitionNode) and node.has_coefficients) or (isinstance(node, DiscreteExerciseNode) and len(node.dependencies) == 6) for node in program.graph.nodes)
+    assert not hasattr(trade, "regression_coeffs")
+    assert any(isinstance(node, DiscreteExerciseNode) and len(node.dependencies) == 6 for node in program.graph.nodes)
     original = sc.run_simulation()
     repeated = sc.run_simulation()
     np.testing.assert_allclose(original.get_results("portfolio", "pv"), repeated.get_results("portfolio", "pv"))
     assert not sc.model._cholesky
 
 
-def test_auto_falls_back_for_custom_unregistered_product_subclass():
+def test_custom_product_subclass_uses_native_graph_without_opt_in():
     class CustomEuropean(EuropeanOption):
         pass
 
     trade = CustomEuropean(Equity(), 1., 100., OptionType.CALL)
-    kwargs = dict(
-        netting_sets=[NettingSet("portfolio", [trade])], model=bs(),
-        risk_metrics=RiskMetrics([PVMetric()]), num_paths_mainsim=256,
-        num_paths_presim=256, num_steps=2, simulation_scheme=SimulationScheme.ANALYTICAL,
-    )
-    assert not SimulationController(**kwargs).uses_graph
-    with pytest.raises(ValueError, match="does not support"):
-        SimulationController(**kwargs, execution_mode=ExecutionMode.GRAPH)
+    result = controller([trade]).run_simulation()
+    expected = controller([european()]).run_simulation()
+    np.testing.assert_allclose(result.get_results("portfolio", "pv"), expected.get_results("portfolio", "pv"))
 
 
 def test_binary_analytic_capability_does_not_require_new_node_type():
@@ -237,3 +233,61 @@ def test_analytical_model_config_rejects_mismatched_numeraire():
     sc = controller([trade], model=model, mode=ValuationMode.ANALYTICAL_ONLY)
     with pytest.raises(ValueError, match="No analytical PV"):
         sc.run_simulation()
+
+
+def test_valuation_mode_switch_changes_both_pv_and_exposure_graphs():
+    sc = controller([european()], metrics=[PVMetric(), EPEMetric()], dates=[0., .5, 1.])
+    numerical, _ = compile_program(sc)
+    assert sc.requires_regression
+    assert any(isinstance(numerical.graph.nodes[h.index], RegressionNode) for h in numerical.graph.schedule)
+    sc.valuation_mode = ValuationMode.ANALYTICAL_IF_AVAILABLE
+    analytical, _ = compile_program(sc)
+    assert not sc.requires_regression
+    assert not any(isinstance(analytical.graph.nodes[h.index], RegressionNode) for h in analytical.graph.schedule)
+    assert analytical.trades[0].analytical_pv is not None
+
+
+def test_cva_model_inputs_are_direct_shared_nodes_at_reporting_dates():
+    from metrics.cva_metric import CVAMetric
+    builder = ValuationGraphBuilder((0., .25, .5, 1.))
+    dates = (0., .5, 1.)
+    first = CVAMetric("credit", .4).build_model_inputs(builder, dates)
+    second = CVAMetric("credit", .2).build_model_inputs(builder, dates)
+    assert first == second
+    assert len(builder.registry.nodes) == 4
+    survival, conditional = first[:2], first[2:]
+    assert [builder.registry.nodes[h.index].time_index for h in survival] == [0, 2]
+    assert [builder.registry.nodes[h.index].request_type for h in survival] == [ModelRequestType.SURVIVAL_PROBABILITY] * 2
+    assert [(builder.registry.nodes[h.index].time1, builder.registry.nodes[h.index].time2)
+            for h in conditional] == [(0., .5), (.5, 1.)]
+
+
+def test_swap_leg_requests_use_actual_observation_dates_for_unequal_tenors():
+    from models.vasicek import VasicekModel
+    from products.swap import InterestRateSwap, IRSType
+    swap = InterestRateSwap(0., 1., 1., .03, .5, .25, IRSType.PAYER, asset_id="rate")
+    model = VasicekModel(0., .03, .04, 1.2, .02, asset_id="rate")
+    sc = controller([swap], model=model)
+    program, _ = compile_program(sc)
+    libors = [program.graph.nodes[h.index] for h in program.graph.schedule
+              if isinstance(program.graph.nodes[h.index], ModelRequestNode)
+              and program.graph.nodes[h.index].request_type == ModelRequestType.LIBOR_RATE]
+    assert len(libors) == 4
+    for node in libors:
+        assert sc.execution_plan.simulation_dates[node.time_index] == node.time2
+    numeraire_dates = {sc.execution_plan.simulation_dates[node.time_index]
+                       for node in program.graph.nodes if isinstance(node, ModelRequestNode)
+                       and node.request_type == ModelRequestType.NUMERAIRE}
+    assert numeraire_dates == {.25, .5, .75, 1.}
+
+
+def test_bond_underlying_is_a_subgraph_and_observation_date_is_part_of_identity():
+    from products.bond import Bond
+    builder = ValuationGraphBuilder((0., .5))
+    bond = Bond(0., 2., 1., .5, fixed_rate=.03, asset_id="rate")
+    first = bond.build_underlying_graph(builder, Phase.MAIN, 0.)
+    assert first == bond.build_underlying_graph(builder, Phase.MAIN, 0.)
+    assert first != bond.build_underlying_graph(builder, Phase.MAIN, .5)
+    requests = [node for node in builder.registry.nodes if isinstance(node, ModelRequestNode)]
+    assert {node.time_index for node in requests} == {0, 1}
+    assert all(node.request_type == ModelRequestType.FORWARD_RATE for node in requests)

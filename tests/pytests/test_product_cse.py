@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from common.enums import ExecutionMode, SimulationScheme, ValuationMode
+from common.enums import SimulationScheme, ValuationMode
 from controller.controller import SimulationController
 from graph.core import GraphBuilder, GraphExecutor, Phase
 from graph.inputs import ConstantNode, InputGraph, ParameterNode, RandomStreamNode
@@ -49,7 +49,6 @@ def controller(products=None, *, cse=True, exposures=False, differentiate=False,
         num_paths_presim=256,
         num_steps=2,
         simulation_scheme=SimulationScheme.ANALYTICAL,
-        execution_mode=ExecutionMode.GRAPH,
         valuation_mode=mode,
         enable_graph_cse=cse,
         differentiate=differentiate,
@@ -155,7 +154,7 @@ def test_compiled_bindings_snapshot_non_differentiable_contract_values():
     assert program.product_cse_hits == 1
     second.strike.fill_(110.)
     old_context = bindings.new_context(sc)
-    assert old_context.products[1].strike.item() == 100.
+    assert old_context.netting_sets[0].products[1].strike.item() == 100.
     assert first.strike.item() == 100.
     fresh_program, _ = compile_program(sc)
     assert fresh_program.product_cse_hits == 0

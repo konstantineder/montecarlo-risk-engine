@@ -1,6 +1,6 @@
 from common.packages import *
 from common.enums import SimulationScheme
-from request_interface.request_types import AtomicRequest
+from graph.model_requests import ModelRequestNode
 
 class Model:
     """
@@ -134,7 +134,7 @@ class Model:
     
     def resolve_request(
         self, 
-        req: AtomicRequest, 
+        req: ModelRequestNode,
         asset_id: str, 
         state: torch.Tensor    
     ):

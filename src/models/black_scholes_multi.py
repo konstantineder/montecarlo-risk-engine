@@ -1,5 +1,6 @@
 from models.model import *
-from request_interface.request_interface import AtomicRequest, AtomicRequestType
+from common.enums import ModelRequestType
+from graph.model_requests import ModelRequestNode
 from typing import List, Any, Dict, Set
 from numpy.typing import NDArray
 
@@ -95,30 +96,30 @@ class BlackScholesMulti(Model):
         dS = rate * state * delta_t + sigma * state * diffusion_scale * corr_randn
         return state + dS
 
-    def resolve_request(self, req: AtomicRequest, asset_id: str, state: torch.Tensor) -> torch.Tensor:
+    def resolve_request(self, req: ModelRequestNode, asset_id: str, state: torch.Tensor) -> torch.Tensor:
         """Resolve requests posed by each product and at each exposure timepoint."""
-        if req.request_type == AtomicRequestType.SPOT:
+        if req.request_type == ModelRequestType.SPOT:
             asset_idx = self.asset_ids.index(asset_id)
             state_asset = state[:,asset_idx]
             spot = state_asset
             return spot
 
-        elif req.request_type == AtomicRequestType.DISCOUNT_FACTOR:
+        elif req.request_type == ModelRequestType.DISCOUNT_FACTOR:
             t = req.time1
             rate=self.get_rate()
             return torch.exp(-rate * (t - self.calibration_date))
 
-        elif req.request_type == AtomicRequestType.FORWARD_RATE:
+        elif req.request_type == ModelRequestType.FORWARD_RATE:
             t1, t2 = req.time1, req.time2
             rate=self.get_rate()
             return torch.exp(rate * (t2 - t1))
 
-        elif req.request_type == AtomicRequestType.LIBOR_RATE:
+        elif req.request_type == ModelRequestType.LIBOR_RATE:
             t1, t2 = req.time1, req.time2
             rate=self.get_rate()
             return (torch.exp(rate* (t2 - t1)) - 1) / (t2 - t1)
 
-        elif req.request_type == AtomicRequestType.NUMERAIRE:
+        elif req.request_type == ModelRequestType.NUMERAIRE:
             t = req.time1
             rate=self.get_rate()
             numeraire = torch.exp(rate * (t - self.calibration_date))

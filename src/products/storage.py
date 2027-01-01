@@ -5,17 +5,13 @@ from enum import Enum
 from products.product import *
 from products.storage_helpers import DATE_TOL, StorageConfig
 from products.storage_kernel import StorageStep, interpolate_state_values
-from request_interface.request_types import AtomicRequestType, AtomicRequest
-
 
 class StorageAction(Enum):
     INJECTION = 0
     WITHDRAWAL = 1
     DO_NOTHING = 2
 
-
 class Storage(Product):
-    graph_supported = True
 
     def __init__(
         self,
@@ -61,15 +57,6 @@ class Storage(Product):
         self.modeling_timeline = self.product_timeline
         self.regression_timeline = self.product_timeline
         self.next_action_dates = torch.tensor(next_dates, dtype=FLOAT, device=device)
-
-        self.numeraire_requests = {
-            idx: AtomicRequest(AtomicRequestType.NUMERAIRE, t)
-            for idx, t in enumerate(action_dates)
-        }
-        self.spot_requests = {
-            (idx, asset_id): AtomicRequest(AtomicRequestType.SPOT)
-            for idx in range(len(action_dates))
-        }
 
     def get_num_states(self):
         return self.num_states
@@ -208,8 +195,6 @@ class Storage(Product):
     def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
         from graph.nodes import ContinuationNode, RegressionBasisNode, StorageStepNode
         config = self.storage_config
-        if type(config) is not StorageConfig or type(self) is not Storage or any(callable(value) for value in vars(config).values()):
-            return super().build_event_graph(builder, trade_index, phase, event_index, state, coefficients)
         date = float(self.product_timeline[event_index])
         next_date = float(self.next_action_dates[event_index])
         previous, following = config.get_volume_constraint(date), config.get_volume_constraint(next_date)
@@ -221,8 +206,8 @@ class Storage(Product):
             config.get_variable_injection_cost(date), config.get_variable_withdrawal_cost(date),
             next_date >= self.end_date - DATE_TOL,
         )
-        spot = builder.requests.atomic(phase, self.spot_requests[(event_index, self.get_asset_id())].handle)
-        numeraire = builder.requests.atomic(phase, self.numeraire_requests[event_index].handle)
+        spot = builder.spot(phase, self.get_asset_id(), date)
+        numeraire = builder.numeraire(phase, date)
         dependencies = (state, spot, numeraire)
         if not step.terminal:
             basis = builder.register(RegressionBasisNode(phase, (spot,)))
@@ -232,8 +217,6 @@ class Storage(Product):
 
     def build_state_lookup_graph(self, builder, trade_index, phase, values, state, squeeze):
         from graph.nodes import InterpolatedStateLookupNode
-        if type(self).lookup_state_values is not Storage.lookup_state_values or "lookup_state_values" in vars(self):
-            return super().build_state_lookup_graph(builder, trade_index, phase, values, state, squeeze)
         return builder.register(InterpolatedStateLookupNode(
             phase, (values, state), self.num_states, squeeze,
         ))
@@ -244,102 +227,3 @@ class Storage(Product):
         state_matrix: torch.Tensor,
     ) -> torch.Tensor:
         return interpolate_state_values(values_by_state, state_matrix, self.num_states)
-
-    def evaluate_graph_event(self, time_idx, model, requests, regression_function, state, coefficients):
-        return self.compute_normalized_cashflows(
-            time_idx, model, requests, regression_function, state, coefficients=coefficients
-        )
-
-    def compute_normalized_cashflows(
-        self,
-        time_idx: int,
-        model,
-        resolved_requests,
-        regression_function: RegressionFunction,
-        state_transition_matrix: torch.Tensor,
-        *,
-        coefficients=Product._LEGACY_COEFFICIENTS,
-    ):
-        _, num_branches = state_transition_matrix.shape
-
-        date = float(self.product_timeline[time_idx].item())
-        next_date = float(self.next_action_dates[time_idx].item())
-
-        inj_state = self.compute_next_state(date, next_date, StorageAction.INJECTION)(
-            state_transition_matrix
-        )
-        wd_state = self.compute_next_state(date, next_date, StorageAction.WITHDRAWAL)(
-            state_transition_matrix
-        )
-        no_state = self.compute_next_state(date, next_date, StorageAction.DO_NOTHING)(
-            state_transition_matrix
-        )
-
-        inj_delta = self.compute_volume_difference(date, next_date, StorageAction.INJECTION)(
-            state_transition_matrix
-        )
-        wd_delta = self.compute_volume_difference(date, next_date, StorageAction.WITHDRAWAL)(
-            state_transition_matrix
-        )
-        no_delta = self.compute_volume_difference(date, next_date, StorageAction.DO_NOTHING)(
-            state_transition_matrix
-        )
-
-        spot = self.get_resolved_atomic_request(
-            resolved_atomic_requests=resolved_requests[0],
-            request_type=AtomicRequestType.SPOT,
-            time_idx=time_idx,
-            asset_id=self.get_asset_id(),
-        ).unsqueeze(1).expand(-1, num_branches)
-
-        injection_cost = self.storage_config.get_variable_injection_cost(date)
-        withdrawal_cost = self.storage_config.get_variable_withdrawal_cost(date)
-
-        inj_payoff = -inj_delta * (spot + injection_cost)
-        wd_payoff = -wd_delta * (spot - withdrawal_cost)
-        no_spot = torch.where(no_delta >= 0.0, spot + injection_cost, spot - withdrawal_cost)
-        no_payoff = -no_delta * no_spot
-
-        if next_date >= self.end_date - DATE_TOL:
-            continuation_inj = torch.zeros_like(inj_payoff)
-            continuation_no = torch.zeros_like(no_payoff)
-            continuation_wd = torch.zeros_like(wd_payoff)
-        else:
-            explanatory = self.get_resolved_atomic_request(
-                resolved_atomic_requests=resolved_requests[0],
-                request_type=AtomicRequestType.SPOT,
-                time_idx=time_idx,
-                asset_id=self.get_asset_id(),
-            )
-            continuation_grid = self.evaluate_regression_grid(
-                explanatory=explanatory,
-                regression_function=regression_function,
-                time_idx=time_idx,
-                coeffs_all_states=None if coefficients is Product._LEGACY_COEFFICIENTS else coefficients,
-            )
-            continuation_inj = self.lookup_state_values(continuation_grid, inj_state)
-            continuation_no = self.lookup_state_values(continuation_grid, no_state)
-            continuation_wd = self.lookup_state_values(continuation_grid, wd_state)
-
-        action_values = torch.stack(
-            [
-                inj_payoff + continuation_inj,
-                no_payoff + continuation_no,
-                wd_payoff + continuation_wd,
-            ],
-            dim=2,
-        )
-        next_states = torch.stack([inj_state, no_state, wd_state], dim=2)
-        payoffs = torch.stack([inj_payoff, no_payoff, wd_payoff], dim=2)
-
-        best_action = torch.argmax(action_values, dim=2, keepdim=True)
-        next_state_matrix = torch.gather(next_states, dim=2, index=best_action).squeeze(2)
-        cashflows = torch.gather(payoffs, dim=2, index=best_action).squeeze(2)
-
-        numeraire = self.get_resolved_atomic_request(
-            resolved_atomic_requests=resolved_requests[0],
-            request_type=AtomicRequestType.NUMERAIRE,
-            time_idx=time_idx,
-        ).unsqueeze(1).expand(-1, num_branches)
-
-        return next_state_matrix, cashflows / numeraire

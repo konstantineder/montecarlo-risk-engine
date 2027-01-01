@@ -9,11 +9,14 @@ class SimulationScheme(Enum):
     QE = 3
 
 
-class ExecutionMode(Enum):
-    """Select the execution architecture, independently of valuation method."""
-    LEGACY = "legacy"
-    GRAPH = "graph"
-    AUTO = "auto"
+class ModelRequestType(Enum):
+    SPOT = 1
+    DISCOUNT_FACTOR = 2
+    NUMERAIRE = 3
+    FORWARD_RATE = 4
+    LIBOR_RATE = 5
+    SURVIVAL_PROBABILITY = 6
+    CONDITIONAL_SURVIVAL_PROBABILITY = 7
 
 
 class ValuationMode(Enum):

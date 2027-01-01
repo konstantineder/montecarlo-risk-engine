@@ -1,7 +1,6 @@
 from products.product import *
 from maths.maths import FuzzyLogicSmoothingType
 from products.valuation_kernels import binary_payoff, binary_black_scholes_price
-from request_interface.request_types import AtomicRequestType, AtomicRequest
 from collections import defaultdict
 from models.black_scholes import BlackScholesModel
 
@@ -9,7 +8,6 @@ class BinaryOption(Product):
     """
     Binary (digital) option
     """
-    graph_supported = True
 
     def __init__(
         self, 
@@ -32,10 +30,6 @@ class BinaryOption(Product):
         self.product_timeline=torch.tensor([maturity], dtype=FLOAT,device=device)
         self.modeling_timeline=self.product_timeline
         self.regression_timeline=torch.tensor([], dtype=FLOAT,device=device)
-
-        self.numeraire_requests={0: AtomicRequest(AtomicRequestType.NUMERAIRE,maturity)}
-        asset_id = self.get_asset_id()
-        self.spot_requests={(0, asset_id): AtomicRequest(AtomicRequestType.SPOT)}
 
     # Operator overloading of the payoff computation method
     # This method computes the payoff of a binary option based on the option type    
@@ -68,13 +62,7 @@ class BinaryOption(Product):
         return binary_black_scholes_price(model, self.maturity, self.strike, self.payment_amount, self.option_type)
 
     def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
-        return builder.build_terminal_event(
-            trade_index, phase, state, [self.spot_requests[(0, self.get_asset_id())]], self.numeraire_requests[0]
-        )
-
-    def compute_normalized_cashflows(self, time_idx, model, resolved_requests, regression_RegressionFunction=None,state=None):
-        asset_id = self.get_asset_id()
-        spots = resolved_requests[0][self.spot_requests[(0, asset_id)].handle]
-        numeraire = resolved_requests[0][self.numeraire_requests[0].handle]
-        normalized = self.payoff(spots, model) / numeraire
-        return state, normalized.unsqueeze(1)
+        date = float(self.product_timeline[event_index])
+        spot = builder.spot(phase, self.get_asset_id(), date)
+        numeraire = builder.numeraire(phase, date)
+        return builder.build_terminal_event(trade_index, phase, state, (spot,), numeraire)

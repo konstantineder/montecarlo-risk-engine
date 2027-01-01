@@ -4,6 +4,7 @@ import logging
 import os
 import sys
 import time
+from collections import Counter
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -11,9 +12,11 @@ import torch
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pv_tests")))
 
-from common.enums import ExecutionMode, SimulationScheme
+from common.enums import SimulationScheme, ValuationMode
 from common.packages import FLOAT, device
 from controller.controller import SimulationController
+from graph.nodes import RegressionNode
+from graph.valuation import AnalyticalValueNode
 from products.netting_set import NettingSet
 from helpers.cs_helper import CSHelper
 from metrics.cva_metric import CVAMetric
@@ -29,6 +32,7 @@ from pv_performance_large_netting_set import (
 
 
 COUNTERPARTY_ID = "mixed_book_counterparty"
+DEFAULT_VALUATION_MODE = ValuationMode.ANALYTICAL_IF_AVAILABLE
 DEFAULT_HAZARD_RATES: dict[float, float] = {
     0.5: 0.006402303360855854,
     1.0: 0.01553038972325307,
@@ -51,11 +55,14 @@ class BenchmarkController(SimulationController):
         self.graph_statistics = {}
 
     def _observe_graph_result(self, program, context):
+        node_counts = Counter(type(program.graph.nodes[handle.index]) for handle in program.graph.schedule)
         self.graph_statistics = {
             "graph_nodes": len(program.graph.nodes),
             "scheduled_nodes": len(program.graph.schedule),
             "product_cse_hits": program.product_cse_hits,
             "unique_product_graphs": len(program.trades) - program.product_cse_hits,
+            "regression_nodes": node_counts[RegressionNode],
+            "analytical_value_nodes": node_counts[AnalyticalValueNode],
         }
 
 
@@ -100,10 +107,12 @@ def run_cva_benchmark(
     deterministic_credit: bool = False,
     market_credit_correlation: float = 0.0,
     recovery_rate: float = 0.4,
-    execution_mode: ExecutionMode = ExecutionMode.GRAPH,
-    enable_product_cse: bool = True,
+    valuation_mode: ValuationMode | str = DEFAULT_VALUATION_MODE,
+    enable_graph_cse: bool = True,
 ):
-    execution_mode = ExecutionMode(execution_mode)
+    valuation_mode = ValuationMode(valuation_mode)
+    if valuation_mode == ValuationMode.ANALYTICAL_ONLY:
+        raise ValueError("CVA requires pathwise exposure profiles; use ANALYTICAL_IF_AVAILABLE instead.")
     asset_ids = [f"asset_{idx}" for idx in range(num_assets)]
     market_correlation_matrix = build_correlation_matrix(num_assets=num_assets, rho=0.35)
     market_model = BlackScholesMulti(
@@ -164,8 +173,8 @@ def run_cva_benchmark(
         num_paths_presim=num_paths_pre,
         num_steps=num_steps,
         simulation_scheme=SimulationScheme.EULER,
-        execution_mode=execution_mode,
-        enable_graph_cse=enable_product_cse,
+        valuation_mode=valuation_mode,
+        enable_graph_cse=enable_graph_cse,
         differentiate=False,
     )
 
@@ -184,8 +193,9 @@ def run_cva_benchmark(
 
     summary = {
         "device": str(device),
-        "execution_mode": ExecutionMode.GRAPH.value if controller.uses_graph else ExecutionMode.LEGACY.value,
-        "product_cse_enabled": controller.uses_graph and enable_product_cse,
+        "execution_mode": "graph",
+        "valuation_mode": controller.valuation_mode.value,
+        "graph_cse_enabled": enable_graph_cse,
         "num_assets": num_assets,
         "num_products": len(products),
         "num_european": num_european,
@@ -222,31 +232,33 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description="Benchmark CVA valuation of a large mixed netting set.")
     parser.add_argument(
-        "--execution-mode",
-        choices=[ExecutionMode.GRAPH.value, ExecutionMode.LEGACY.value],
-        default=ExecutionMode.GRAPH.value,
-        help="Execution architecture (default: graph).",
+        "--valuation-mode",
+        choices=[ValuationMode.MONTE_CARLO.value, ValuationMode.ANALYTICAL_IF_AVAILABLE.value],
+        default=DEFAULT_VALUATION_MODE.value,
+        help=f"Instrument valuation method for graph execution (default: {DEFAULT_VALUATION_MODE.value}).",
     )
     parser.add_argument(
-        "--no-graph-cse", "--no-product-cse", dest="no_product_cse", action="store_true",
+        "--no-graph-cse", dest="no_graph_cse", action="store_true",
         help="Disable structural node deduplication and multiplicity grouping for a graph comparison.",
     )
     args = parser.parse_args()
     summary = run_cva_benchmark(
         deterministic_credit=False,
         market_credit_correlation=0.2,
-        execution_mode=ExecutionMode(args.execution_mode),
-        enable_product_cse=not args.no_product_cse,
+        valuation_mode=ValuationMode(args.valuation_mode),
+        enable_graph_cse=not args.no_graph_cse,
     )
 
     lines = [
         "Mixed State-Dependent Netting Set CVA Benchmark",
         f"device: {summary['device']}",
         f"execution_mode: {summary['execution_mode']}",
-        f"product_cse_enabled: {summary['product_cse_enabled']}",
+        f"valuation_mode: {summary['valuation_mode']}",
+        f"graph_cse_enabled: {summary['graph_cse_enabled']}",
         *(
             [f"{key}: {summary[key]}" for key in
-             ("graph_nodes", "scheduled_nodes", "product_cse_hits", "unique_product_graphs")]
+             ("graph_nodes", "scheduled_nodes", "product_cse_hits", "unique_product_graphs",
+              "regression_nodes", "analytical_value_nodes")]
             if summary["execution_mode"] == "graph" else []
         ),
         f"num_assets: {summary['num_assets']}",
@@ -323,8 +335,10 @@ if __name__ == "__main__":
     plt.tight_layout()
 
     output_stem = f"perf_mixed_state_dependent_netting_set_cva_{summary['execution_mode']}"
-    if summary["execution_mode"] == "graph" and not summary["product_cse_enabled"]:
-        output_stem += "_no_product_cse"
+    if summary["execution_mode"] == "graph":
+        output_stem += f"_{summary['valuation_mode']}"
+        if not summary["graph_cse_enabled"]:
+            output_stem += "_no_graph_cse"
     plot_path = os.path.join(out_dir, f"{output_stem}.png")
     plt.savefig(plot_path)
 

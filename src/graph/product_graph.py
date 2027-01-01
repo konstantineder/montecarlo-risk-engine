@@ -5,11 +5,11 @@ from graph.core import NodeHandle, Phase
 from graph.nodes import (
     AddNode, CashflowColumnNode, ContinuationNode, DiscountNode, EventResultNode,
     InitialStateNode, PathAverageNode, PathMatrixNode, RegressionBasisNode, RegressionNode,
-    RegressionTargetNode, StackNode, StateTransitionNode, TupleItemNode, ZeroNode,
+    RegressionTargetNode, StackNode, TupleItemNode, ZeroNode,
     DiscreteExerciseNode,
 )
 from graph.valuation import AnalyticalPV, AnalyticalExposure, ValuationMode
-
+from common.enums import ModelRequestType
 
 @dataclass(frozen=True)
 class ProductOutputs:
@@ -18,25 +18,26 @@ class ProductOutputs:
     analytical_pv: NodeHandle | None
     events: tuple[NodeHandle, ...]
 
-
 class ProductGraphBuilder:
-    def __init__(self, controller, products, registry, requests, spots, numeraires, inputs):
+    def __init__(self, controller, products, registry):
         self.controller = controller
         self.products = products
         self.registry = registry
-        self.requests = requests
-        self.spots = spots
-        self.numeraires = numeraires
         self.plan = controller.execution_plan
         self.regression_degree = controller.regression_function.get_degree()
-        self.inputs = inputs
-        self._legacy_event_bindings = {
-            index for index, product in enumerate(products)
-            if any(callable(value) for value in vars(product).values())
-        }
+        self.inputs = registry.inputs
+
+    def model_request(self, phase, request_type: ModelRequestType, asset_id, date, **terms):
+        return self.registry.model_request(phase, request_type, asset_id, date, **terms)
+
+    def spot(self, phase, asset_id, date):
+        return self.registry.spot(phase, asset_id, date)
+
+    def numeraire(self, phase, date):
+        return self.registry.numeraire(phase, date)
 
     def tensor(self, tensor):
-        return self.inputs.tensor(tensor)
+        return self.registry.tensor(tensor)
 
     def _initial_state(self, trade, phase, all_states=False):
         product = self.products[trade]
@@ -53,26 +54,11 @@ class ProductGraphBuilder:
     def register(self, node):
         return self.registry.register(node)
 
-    def build_transition(self, trade, phase, event, state, coefficients):
-        atomic, composite = self.products[trade].get_graph_event_requests(event)
-        atomic = tuple(dict.fromkeys(atomic))
-        composite = tuple(dict.fromkeys(composite))
-        dependencies = (state,) + (() if coefficients is None else (coefficients,))
-        dependencies += tuple(self.requests.atomic(phase, index) for index in atomic)
-        dependencies += tuple(self.requests.composite(phase, index) for index in composite)
-        return self.register(StateTransitionNode(
-            phase, dependencies,
-            trade=trade,
-            event=event,
-            atomic_handles=atomic,
-            composite_handles=composite,
-            has_coefficients=coefficients is not None,
-        ))
-
     def build_european_event(self, trade, phase, state):
         product = self.products[trade]
-        spot = self.requests.composite(phase, product.underlying_requests[0].get_handle())
-        numeraire = self.requests.atomic(phase, product.numeraire_requests[0].handle)
+        date = self.plan.trades[trade].event_dates[0]
+        spot = product.underlying.build_underlying_graph(self, phase, date)
+        numeraire = self.numeraire(phase, date)
         payoff = product.build_payoff_graph(self, trade, phase, spot)
         return self._discounted_payoff_event(phase, state, payoff, numeraire)
 
@@ -80,30 +66,25 @@ class ProductGraphBuilder:
         cashflows = self.register(DiscountNode(phase, (payoff, numeraire), column=True))
         return self.register(EventResultNode(phase, (state, cashflows)))
 
-    def build_terminal_event(self, trade, phase, state, spot_requests, payment_request, stack=False):
-        spots = tuple(self.requests.atomic(phase, request.handle) for request in spot_requests)
+    def build_terminal_event(self, trade, phase, state, spots, numeraire, stack=False):
         values = self.register(PathMatrixNode(phase, spots)) if stack else spots[0]
         payoff = self.products[trade].build_payoff_graph(self, trade, phase, values)
-        numeraire = self.requests.atomic(phase, payment_request.handle)
         return self._discounted_payoff_event(phase, state, payoff, numeraire)
 
-    def build_asian_event(self, trade, phase, state, spot_requests, payment_request, geometric):
-        spots = tuple(self.requests.atomic(phase, request.handle) for request in spot_requests)
+    def build_asian_event(self, trade, phase, state, spots, numeraire, geometric):
         paths = self.register(PathMatrixNode(phase, spots))
         average = self.register(PathAverageNode(phase, (paths,), geometric))
         payoff = self.products[trade].build_payoff_graph(self, trade, phase, average)
-        numeraire = self.requests.atomic(phase, payment_request.handle)
         return self._discounted_payoff_event(phase, state, payoff, numeraire)
 
     def build_discrete_exercise_event(self, product, phase, event, state, coefficients,
-                                      strike, option_type, *, compare_exercised_continuation=False):
-        spot = self.requests.composite(phase, product.underlying_requests[event].get_handle())
-        numeraire = self.requests.atomic(phase, product.numeraire_requests[event].handle)
+                                      strike, option_type, *, underlying, compare_exercised_continuation=False):
+        date = float(product.product_timeline[event])
+        spot = underlying.build_underlying_graph(self, phase, date)
+        numeraire = self.numeraire(phase, date)
         dependencies = (state, spot, numeraire, self.tensor(strike))
         if coefficients is not None:
-            explanatory = self.requests.atomic(
-                phase, product.spot_requests[(event, product.get_asset_id())].handle
-            )
+            explanatory = self.spot(phase, product.get_asset_id(), date)
             basis = self.register(RegressionBasisNode(phase, (explanatory,)))
             dependencies += (basis, coefficients)
         return self.register(DiscreteExerciseNode(
@@ -111,32 +92,16 @@ class ProductGraphBuilder:
         ))
 
     def _event(self, trade, phase, event, state, coefficients):
-        if trade in self._legacy_event_bindings:
-            transition = self.build_transition(trade, phase, event, state, coefficients)
-        else:
-            transition = self.products[trade].build_event_graph(
-                self, trade, phase, event, state, coefficients
-            )
+        transition = self.products[trade].build_event_graph(
+            self, trade, phase, event, state, coefficients
+        )
         next_state = self.register(TupleItemNode(phase, (transition,), 0))
         cashflows = self.register(TupleItemNode(phase, (transition,), 1))
         return transition, next_state, cashflows
 
-    def _exposure_requests(self, trade, phase, date):
+    def _market_inputs(self, trade, phase, date):
         asset = self.products[trade].get_asset_id()
-        return (
-            self.requests.atomic(phase, self.spots[(date, asset)].handle),
-            self.requests.atomic(phase, self.numeraires[(date, "numeraire")].handle),
-        )
-
-    def _regression_requests(self, trade, step):
-        product = self.products[trade]
-        if step.exercise_index is None:
-            return self._exposure_requests(trade, Phase.PRE, step.date)
-        event_index = self.plan.trades[trade].event_dates.index(step.date)
-        return (
-            self.requests.atomic(Phase.PRE, product.spot_requests[(event_index, product.get_asset_id())].handle),
-            self.requests.atomic(Phase.PRE, product.numeraire_requests[event_index].handle),
-        )
+        return self.spot(phase, asset, date), self.numeraire(phase, date)
 
     def _fit_coefficients(self, trade):
         """Stitch together cached future cashflows using hypothetical states.
@@ -149,7 +114,7 @@ class ProductGraphBuilder:
         phase = Phase.PRE
         exercise_fits, exposure_fits = {}, {}
         last_event = len(product.product_timeline)
-        zero = self.register(ZeroNode(phase, shape=(n_states,), pre_legacy_precision=True))
+        zero = self.register(ZeroNode(phase, shape=(n_states,), use_default_dtype=True))
         tails = {last_event: zero}
         exercise_dates = set(product.regression_timeline.tolist())
         events = self.plan.trades[trade].event_dates
@@ -166,7 +131,7 @@ class ProductGraphBuilder:
                 tails[step.next_event] = self.register(AddNode(phase, (step_cashflows, tail)))
                 last_event = step.next_event
 
-            spot, numeraire = self._regression_requests(trade, step)
+            spot, numeraire = self._market_inputs(trade, Phase.PRE, step.date)
             basis = self.register(RegressionBasisNode(phase, (spot,)))
             target = self.register(RegressionTargetNode(phase, (tails[step.next_event], numeraire)))
             fit = self.register(RegressionNode(phase, (basis, target)))
@@ -177,22 +142,11 @@ class ProductGraphBuilder:
         return exercise_fits, exposure_fits
 
     def _valuation_policy(self, trade):
-        controller = self.controller
         product = self.products[trade]
-        pv = AnalyticalPV()
-        exposure = AnalyticalExposure()
-        mode = controller.valuation_mode
-        if mode is None:
-            # Backward-compatible policy for the old public API and MCE-001.
-            return (
-                controller._can_skip_monte_carlo_for_product(product),
-                controller._can_use_analytic_exposure_for_product(product),
-            )
-        if mode == ValuationMode.MONTE_CARLO:
-            return False, False
-        analytic_pv = pv.supports(product, controller.model)
-        analytic_exposure = exposure.supports(product, controller.model)
-        if mode == ValuationMode.ANALYTICAL_ONLY:
+        controller = self.controller
+        analytic_pv = controller.uses_analytical_pv(product)
+        analytic_exposure = controller.uses_analytical_exposure(product)
+        if controller.valuation_mode == ValuationMode.ANALYTICAL_ONLY:
             if controller.risk_metrics.requires_exposure_profiles():
                 raise ValueError("Analytical-only valuation cannot evaluate pathwise exposure metrics.")
             if not analytic_pv:
@@ -237,7 +191,7 @@ class ProductGraphBuilder:
         if has_exposure:
             for date, event_end in zip(self.plan.exposure_dates, self.plan.trades[trade].exposure_event_ends):
                 advance(event_end)
-                spot, numeraire = self._exposure_requests(trade, phase, date)
+                spot, numeraire = self._market_inputs(trade, phase, date)
                 if analytic_exposure:
                     value = AnalyticalExposure().build_graph(
                         self, trade, phase, (spot, numeraire), date

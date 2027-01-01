@@ -9,11 +9,11 @@ from itertools import product as cartesian_product
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
 from models.black_scholes import BlackScholesModel
-from metrics.pv_metric import PVMetric, Metric
+from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from products.european_option import EuropeanOption, OptionType
 from products.equity import Equity
-from common.enums import ExecutionMode, SimulationScheme, ValuationMode
+from common.enums import SimulationScheme, ValuationMode
 
 
 if __name__ == "__main__":
@@ -46,7 +46,7 @@ if __name__ == "__main__":
             product = EuropeanOption(underlying=underlying,exercise_date=T,strike=strike,option_type=OptionType.CALL)
 
             netting_set = NettingSet(name=product.get_name(), products=[product])
-            pv_metric = PVMetric(evaluation_type=Metric.EvaluationType.ANALYTICAL)
+            pv_metric = PVMetric()
             risk_metrics=RiskMetrics(metrics=[pv_metric])
 
             price_analytical = product.compute_pv_analytically(model)
@@ -59,7 +59,6 @@ if __name__ == "__main__":
                 num_paths_presim=0,
                 num_steps=steps,
                 simulation_scheme=SimulationScheme.ANALYTICAL,
-                execution_mode=ExecutionMode.GRAPH,
                 enable_graph_cse=True,
                 valuation_mode=ValuationMode.MONTE_CARLO,
                 differentiate=True,

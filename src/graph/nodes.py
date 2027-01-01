@@ -18,13 +18,13 @@ from products.valuation_kernels import (
 class ZeroNode(Node):
     shape: tuple[int, ...] = ()
     path_axis: int | None = 0
-    pre_legacy_precision: bool = False
+    use_default_dtype: bool = False
 
     def evaluate(self, inputs, context):
         shape = list(self.shape)
         if self.path_axis is not None:
             shape.insert(self.path_axis, context.path_count(self.phase))
-        dtype = torch.get_default_dtype() if self.pre_legacy_precision else FLOAT
+        dtype = torch.get_default_dtype() if self.use_default_dtype else FLOAT
         return torch.zeros(shape, dtype=dtype, device=device)
 
 
@@ -40,31 +40,6 @@ class InitialStateNode(Node):
         if self.all_states:
             return torch.arange(self.num_states, dtype=self.dtype, device=device).expand(n, -1).clone()
         return torch.full((n, 1), self.initial_state, dtype=self.dtype, device=device)
-
-
-@dataclass(frozen=True)
-class StateTransitionNode(Node):
-    """Compatibility boundary for existing product-specific cashflow formulas."""
-    deduplicate: ClassVar[bool] = False
-    trade: int = 0
-    event: int = 0
-    atomic_handles: tuple[int, ...] = ()
-    composite_handles: tuple[int, ...] = ()
-    has_coefficients: bool = False
-
-    def evaluate(self, inputs, context):
-        state = inputs[0]
-        offset = 1
-        coefficients = inputs[offset] if self.has_coefficients else None
-        offset += int(self.has_coefficients)
-        split = offset + len(self.atomic_handles)
-        resolved = [
-            dict(zip(self.atomic_handles, inputs[offset:split])),
-            dict(zip(self.composite_handles, inputs[split:])),
-        ]
-        return context.products[self.trade].evaluate_graph_event(
-            self.event, context.model, resolved, context.regression_function, state, coefficients
-        )
 
 
 @dataclass(frozen=True)
@@ -137,16 +112,6 @@ class BrownianBridgePayoffNode(Node):
             paths, context.model, maturity, strike, self.option_type, barrier1,
             self.barrier_type1, rng, second[0] if second else None, self.barrier_type2,
         )
-
-
-@dataclass(frozen=True)
-class BoundPayoffNode(Node):
-    """Compatibility for user-defined payoff implementations."""
-    deduplicate: ClassVar[bool] = False
-    trade: int = 0
-
-    def evaluate(self, inputs, context):
-        return context.products[self.trade].payoff(inputs[0], context.model)
 
 
 @dataclass(frozen=True)
@@ -338,17 +303,6 @@ class InterpolatedStateLookupNode(Node):
     def evaluate(self, inputs, context):
         values, state = inputs
         result = interpolate_state_values(values, state, self.num_states)
-        return result.squeeze(1) if self.squeeze else result
-
-
-@dataclass(frozen=True)
-class BoundStateLookupNode(Node):
-    deduplicate: ClassVar[bool] = False
-    trade: int = 0
-    squeeze: bool = False
-
-    def evaluate(self, inputs, context):
-        result = context.products[self.trade].lookup_state_values(*inputs)
         return result.squeeze(1) if self.squeeze else result
 
 

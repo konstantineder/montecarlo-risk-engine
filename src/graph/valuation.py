@@ -1,19 +1,18 @@
 """Valuation policy is distinct from the numerical path simulation scheme."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import ClassVar, Protocol
+from typing import Protocol
 
 import torch
 
 from common.packages import FLOAT, device
-from common.enums import ExecutionMode, ValuationMode
+from common.enums import ValuationMode
 from graph.core import Node
 from models.model_config import ModelConfig
 from products.product import OptionType
 from products.valuation_kernels import (
     black_scholes_spot_volatility, black_scholes_price, binary_black_scholes_price,
 )
-
 
 def analytical_model(model, asset_id):
     """Resolve the configured model; reject inconsistent discounting roles.
@@ -44,13 +43,7 @@ class AnalyticalValuation(ABC):
 
     def build_graph(self, builder, trade, phase, dependencies=(), date=None):
         product = builder.products[trade]
-        if any(callable(value) for value in vars(product).values()):
-            return builder.register(BoundAnalyticalValueNode(phase, dependencies, trade, self, date))
         return product.build_analytical_graph(builder, trade, phase, self, dependencies, date)
-
-    @abstractmethod
-    def evaluate(self, product, model, inputs, date):
-        ...
 
 
 @dataclass(frozen=True)
@@ -58,21 +51,11 @@ class AnalyticalPV(AnalyticalValuation):
     def supports_model(self, product, model):
         return product.supports_analytic_pv(model)
 
-    def evaluate(self, product, model, inputs, date):
-        return product.compute_pv_analytically(model).squeeze()
-
 
 @dataclass(frozen=True)
 class AnalyticalExposure(AnalyticalValuation):
     def supports_model(self, product, model):
         return product.supports_analytic_exposure(model)
-
-    def evaluate(self, product, model, inputs, date):
-        spot, numeraire = inputs
-        return product.compute_discounted_exposure_analytically(
-            torch.tensor(date, dtype=FLOAT, device=device), spot, numeraire, model
-        )
-
 
 class AnalyticalFormula(Protocol):
     """Stateless analytical operation over explicit model and contract inputs."""
@@ -117,17 +100,3 @@ class AnalyticalValueNode(Node):
     def evaluate(self, inputs, context):
         model = analytical_model(context.model, self.asset_id)
         return self.formula.evaluate(model, self.asset_id, inputs, self.date)
-
-
-@dataclass(frozen=True)
-class BoundAnalyticalValueNode(Node):
-    """Legacy analytical callback for custom products without an explicit graph."""
-    deduplicate: ClassVar[bool] = False
-    trade: int = 0
-    valuation: AnalyticalValuation | None = None
-    date: float | None = None
-
-    def evaluate(self, inputs, context):
-        product = context.products[self.trade]
-        model = analytical_model(context.model, product.get_asset_id())
-        return self.valuation.evaluate(product, model, inputs, self.date)

@@ -3,7 +3,7 @@
 These are **frozen pre-refactoring results**, not analytical truth or performance
 thresholds. The existing mathematical tests in `tests/pytests` and the
 illustrations in `tests/pv_tests` and `tests/exposure_tests` remain independent
-and unchanged. The same references now validate both legacy and graph execution paths.
+and are retained. The same frozen references validate graph execution with CSE enabled and disabled.
 
 ## Run comparisons
 
@@ -15,7 +15,7 @@ python -m pytest -q tests/pytests/reference -m "reference and slow"
 python -m pytest -q tests/pytests -m "not slow"
 ```
 
-The first command runs compact valuation scenarios for both execution modes; the second runs larger
+The first command runs compact valuation scenarios with and without CSE; the second runs larger
 parameter grids; the third runs existing correctness tests and compact references.
 Docker CI excludes the extended `slow` cases. Reference tests never write files.
 
@@ -77,9 +77,9 @@ numerical equivalence tolerances.
 Values are compared using rtol=1e-9, atol=1e-8; derivatives use 1e-7 for both.
 Integer states and availability flags are compared exactly; nonfinite results,
 shape/dtype changes, missing outputs, metadata changes and random tape
-mismatches fail. The stored legacy observation/route adapter in `runner.py`
-will need to extract equivalent outputs from the graph engine during migration;
-the existing baseline files themselves should remain unchanged.
+mismatches fail. The test-only scenario adapter in `runner.py` explicitly translates the v1
+valuation choices into controller modes and observes native graph outputs.
+The original baseline files remain unchanged.
 
 ## Measure performance (opt-in)
 

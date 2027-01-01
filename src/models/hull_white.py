@@ -1,5 +1,5 @@
-from model import *
-from request_interface.request_interface import *
+from models.model import *
+from common.enums import ModelRequestType
 from typing import List
 
 # Hull-White 1-Factor Model for Stochastic Interest Rates
@@ -121,25 +121,25 @@ class HullWhiteModel(Model):
                       (self.sigma**2 / (4 * self.mean_reversion)) * B**2)
         return A * torch.exp(-B * rate)
     
-    def resolve_request(self, req, state):
-        if req.request_type == AtomicRequestType.SPOT:
+    def resolve_request(self, req, asset_id, state):
+        if req.request_type == ModelRequestType.SPOT:
             return state[0]
 
-        elif req.request_type == AtomicRequestType.DISCOUNT_FACTOR:
+        elif req.request_type == ModelRequestType.DISCOUNT_FACTOR:
             time = req.time1
             return self.compute_bond_price(self.calibration_date, time, state[0])
 
-        elif req.request_type == AtomicRequestType.FORWARD_RATE:
+        elif req.request_type == ModelRequestType.FORWARD_RATE:
             time1 = req.time1
             time2 = req.time2
             return self.compute_bond_price(time1, time2, state[0])
 
-        elif req.request_type == AtomicRequestType.LIBOR_RATE:
+        elif req.request_type == ModelRequestType.LIBOR_RATE:
             time1 = req.time1
             time2 = req.time2
             bond_price = self.compute_bond_price(time1, time2, state[0])
             return (1 / bond_price - 1) / (time2 - time1)
 
-        elif req.request_type == AtomicRequestType.NUMERAIRE:
+        elif req.request_type == ModelRequestType.NUMERAIRE:
             log_B_t = state[1]
             return torch.exp(log_B_t)

@@ -3,7 +3,7 @@ import numpy as np
 import torch
 from models.model import *
 from models.black_scholes import BlackScholesModel
-from request_interface.request_interface import AtomicRequest
+from graph.model_requests import ModelRequestNode
 
 class ModelConfig(Model):
     """
@@ -283,7 +283,7 @@ class ModelConfig(Model):
         return spot.expand(num_paths, spot.size(1))
 
     def resolve_request(
-        self, req: AtomicRequest, asset_id: str, state: torch.Tensor
+        self, req: ModelRequestNode, asset_id: str, state: torch.Tensor
     ) -> torch.Tensor:
         """
         Resolve a request for a given asset from the concatenated global state.

@@ -1,6 +1,7 @@
 # cirpp_model.py
 from models.model import *
-from request_interface.request_interface import AtomicRequest, AtomicRequestType
+from common.enums import ModelRequestType
+from graph.model_requests import ModelRequestNode
 from helpers.cs_helper import CSHelper
 
 class CIRPPModel(Model):
@@ -295,21 +296,21 @@ class CIRPPModel(Model):
         return -torch.log(inside) / dt
 
     # --------- Requests ----------
-    def resolve_request(self, req: AtomicRequest, asset_id: str, state: torch.Tensor) -> torch.Tensor:
+    def resolve_request(self, req: ModelRequestNode, asset_id: str, state: torch.Tensor) -> torch.Tensor:
         """
         Supported custom request types (rename to your real enum values if needed):
-          - AtomicRequestType.SURVIVAL_PROBABILITY 
-          - AtomicRequestType.CONDITIONAL_SURVIVAL_PROBABILITY   (expects req.time1=t, req.time2=T)
+          - ModelRequestType.SURVIVAL_PROBABILITY
+          - ModelRequestType.CONDITIONAL_SURVIVAL_PROBABILITY   (expects req.time1=t, req.time2=T)
         """
         # state is y(t) for each path
-        if req.request_type == AtomicRequestType.CONDITIONAL_SURVIVAL_PROBABILITY:
+        if req.request_type == ModelRequestType.CONDITIONAL_SURVIVAL_PROBABILITY:
             t = req.time1
             T = req.time2
             y = state[:,0]
 
             return self.survival_probability(t, T, y)
         
-        if req.request_type == AtomicRequestType.SURVIVAL_PROBABILITY:
+        if req.request_type == ModelRequestType.SURVIVAL_PROBABILITY:
             log_B_t=state[:,1]
             return torch.exp(-log_B_t) 
 

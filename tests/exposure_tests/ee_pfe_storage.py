@@ -24,7 +24,7 @@ from storage_s2f_cases import (  # noqa: E402
 if __name__ == "__main__":
     print(f"Using device: {device}")
 
-    scenario = STORAGE_S2F_SCENARIOS[5]
+    scenario = STORAGE_S2F_SCENARIOS[0]
     model = build_model_for_s2f_scenario(scenario)
     product = build_storage_for_s2f_scenario(scenario)
     netting_set = NettingSet(name=scenario.name, products=[product])
