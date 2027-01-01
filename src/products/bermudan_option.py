@@ -9,6 +9,8 @@ class BermudanOption(Product):
     Payoff depends on specification of the underlying
     Current product classes supported for underlying: Equity, Bond and Swap
     """
+    graph_supported = True
+
     def __init__(
         self, 
         underlying     : Product, 
@@ -41,6 +43,11 @@ class BermudanOption(Product):
         for exercise_date in exercise_dates:
             self.underlying_requests[idx]=underlying.generate_underlying_requests_for_date(exercise_date)
             idx+=1
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_discrete_exercise_event(
+            self, phase, event_index, state, coefficients, self.strike, self.option_type,
+        )
 
     def get_num_states(self):
         return 2
@@ -130,6 +137,11 @@ class BermudanOption(Product):
         next_state = torch.where(should_exercise, state_after_exercise_matrix, state_matrix)
         return next_state, cashflows
     
+    def evaluate_graph_event(self, time_idx, model, requests, regression_function, state, coefficients):
+        return self.compute_normalized_cashflows(
+            time_idx, model, requests, regression_function, state, coefficients=coefficients
+        )
+
     def compute_normalized_cashflows(
         self,
         time_idx: int,
@@ -137,6 +149,8 @@ class BermudanOption(Product):
         resolved_requests,
         regression_function,
         state_transition_matrix: torch.Tensor,
+        *,
+        coefficients=Product._LEGACY_COEFFICIENTS,
     ):
         """
         Vectorized version of compute_normalized_cashflows.
@@ -158,11 +172,13 @@ class BermudanOption(Product):
         spot = resolved_requests[1][self.underlying_requests[time_idx].get_handle()]
         explanatory = resolved_requests[0][self.spot_requests[(time_idx, asset_id)].handle]
         numeraire = resolved_requests[0][self.numeraire_requests[time_idx].handle]
-        coeffs_all_states = (
-            None
-            if time_idx == len(self.product_timeline) - 1 or self.regression_coeffs is None
-            else self.regression_coeffs[time_idx].unsqueeze(0)
-        )
+        if coefficients is Product._LEGACY_COEFFICIENTS:
+            coefficients = (
+                None
+                if time_idx == len(self.product_timeline) - 1 or self.regression_coeffs is None
+                else self.regression_coeffs[time_idx]
+            )
+        coeffs_all_states = None if coefficients is None else coefficients.unsqueeze(0)
         next_state, cashflows = self.compute_discrete_exercise_step(
             spots=spot.view(1, -1),
             explanatory=explanatory,
@@ -174,6 +190,8 @@ class BermudanOption(Product):
         return next_state.squeeze(0), cashflows.squeeze(0)
     
 class AmericanOption(BermudanOption):
+    graph_supported = True
+
     def __init__(
         self, 
         underlying, 

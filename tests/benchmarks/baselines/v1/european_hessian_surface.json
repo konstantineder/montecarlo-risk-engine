@@ -1,0 +1,4854 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "european_hessian_surface",
+    "suite": "extended",
+    "category": "aad",
+    "axes": {
+      "spot": [
+        75.0,
+        85.0,
+        95.0,
+        100.0,
+        105.0,
+        115.0,
+        125.0
+      ],
+      "sigma": [
+        0.15,
+        0.25,
+        0.4,
+        0.6,
+        0.8
+      ]
+    },
+    "points": [
+      {
+        "coordinates": {
+          "spot": 75.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 75.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 75.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 75.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 75.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 75.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 75.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 75.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 75.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 75.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 85.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 85.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 85.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 85.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 85.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 85.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 85.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 85.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 85.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 85.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 95.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 95.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 95.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 95.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 95.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 95.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 95.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 95.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 95.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 95.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 100.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 100.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 100.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 100.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 100.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 105.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 105.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 105.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 105.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 105.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 105.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 105.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 105.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 105.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 105.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 125.0,
+          "sigma": 0.15
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 125.0,
+            "rate": 0.03,
+            "sigma": 0.15,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 125.0,
+          "sigma": 0.25
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 125.0,
+            "rate": 0.03,
+            "sigma": 0.25,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 125.0,
+          "sigma": 0.4
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 125.0,
+            "rate": 0.03,
+            "sigma": 0.4,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 125.0,
+          "sigma": 0.6
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 125.0,
+            "rate": 0.03,
+            "sigma": 0.6,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 125.0,
+          "sigma": 0.8
+        },
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 125.0,
+            "rate": 0.03,
+            "sigma": 0.8,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {
+              "evaluation_type": {
+                "enum": "EvaluationType",
+                "value": "NUMERICAL"
+              }
+            }
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 4096,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 2,
+          "regression_degree": 2,
+          "smoothing": "GAUSSIAN",
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      }
+    ]
+  },
+  "axis_order": [
+    "spot",
+    "sigma"
+  ],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.00021299999934853986,
+        "valuation_seconds": 0.0027314580001984723,
+        "total_seconds": 0.002944457999547012
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 8.758399781072512e-05,
+        "valuation_seconds": 0.0015347910011769272,
+        "total_seconds": 0.0016223749989876524
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.104099545860663e-05,
+        "valuation_seconds": 0.0013107499980833381,
+        "total_seconds": 0.0013617909935419448
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.400000034365803e-05,
+        "valuation_seconds": 0.0012280419978196733,
+        "total_seconds": 0.0012720419981633313
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.737500082934275e-05,
+        "valuation_seconds": 0.0010989160000463016,
+        "total_seconds": 0.0011362910008756444
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.4375003199093044e-05,
+        "valuation_seconds": 0.0012720000013359822,
+        "total_seconds": 0.0013163750045350753
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.879200085066259e-05,
+        "valuation_seconds": 0.0012659999993047677,
+        "total_seconds": 0.0013047920001554303
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.170800432097167e-05,
+        "valuation_seconds": 0.0012267089987290092,
+        "total_seconds": 0.0012784170030499808
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.695800114655867e-05,
+        "valuation_seconds": 0.0011325840023346245,
+        "total_seconds": 0.0011695420034811832
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.691700112540275e-05,
+        "valuation_seconds": 0.0010753329988801852,
+        "total_seconds": 0.001112250000005588
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.858299896819517e-05,
+        "valuation_seconds": 0.0011577920013223775,
+        "total_seconds": 0.0011963750002905726
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.687499702209607e-05,
+        "valuation_seconds": 0.0012326670039328746,
+        "total_seconds": 0.0012695420009549707
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.8916997911874205e-05,
+        "valuation_seconds": 0.001143125002272427,
+        "total_seconds": 0.0011920420001843013
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.354100383352488e-05,
+        "valuation_seconds": 0.0012550839965115301,
+        "total_seconds": 0.001298625000345055
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.345799970906228e-05,
+        "valuation_seconds": 0.0011204580005141906,
+        "total_seconds": 0.001163916000223253
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.179200186626986e-05,
+        "valuation_seconds": 0.0011902499973075464,
+        "total_seconds": 0.0012320419991738163
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.975000436184928e-05,
+        "valuation_seconds": 0.001116332998208236,
+        "total_seconds": 0.0011560830025700852
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.4500004150904715e-05,
+        "valuation_seconds": 0.0011829579962068237,
+        "total_seconds": 0.0012274580003577285
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.5666994992643595e-05,
+        "valuation_seconds": 0.0011045830033253878,
+        "total_seconds": 0.0011502499983180314
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.525000258581713e-05,
+        "valuation_seconds": 0.0011635420014499687,
+        "total_seconds": 0.0012087920040357858
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.308299296302721e-05,
+        "valuation_seconds": 0.0012566250006784685,
+        "total_seconds": 0.0013097079936414957
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 3.9083002775441855e-05,
+        "valuation_seconds": 0.001131541997892782,
+        "total_seconds": 0.001170625000668224
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.520800575846806e-05,
+        "valuation_seconds": 0.001137916995503474,
+        "total_seconds": 0.001183125001261942
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.3125000956933945e-05,
+        "valuation_seconds": 0.001098333996196743,
+        "total_seconds": 0.001141458997153677
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.1375002183485776e-05,
+        "valuation_seconds": 0.0012119590028305538,
+        "total_seconds": 0.0012533340050140396
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.004200309282169e-05,
+        "valuation_seconds": 0.0011622079982771538,
+        "total_seconds": 0.0012022500013699755
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.050000279676169e-05,
+        "valuation_seconds": 0.00130899999930989,
+        "total_seconds": 0.0013495000021066517
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.8834001063369215e-05,
+        "valuation_seconds": 0.0011600829966482706,
+        "total_seconds": 0.0012089169977116399
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.8542002332396805e-05,
+        "valuation_seconds": 0.0011583750019781291,
+        "total_seconds": 0.001206917004310526
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.262499714968726e-05,
+        "valuation_seconds": 0.0013263330038171262,
+        "total_seconds": 0.0013689580009668134
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.483299901243299e-05,
+        "valuation_seconds": 0.0012709579968941398,
+        "total_seconds": 0.0013257909959065728
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.100000271340832e-05,
+        "valuation_seconds": 0.0011908329979632981,
+        "total_seconds": 0.0012418330006767064
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.3791995267383754e-05,
+        "valuation_seconds": 0.001314208006078843,
+        "total_seconds": 0.0013580000013462268
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.670900281984359e-05,
+        "valuation_seconds": 0.0011281659972155467,
+        "total_seconds": 0.0011848750000353903
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          true
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            4096,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "db4e60dd74218f6d8b463c987f9220e4221170da06d9aa7bde9ce4e9b236fdd3"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/hessian/0/rate/rate/available",
+        "results/0/0/hessian/0/rate/rate/value",
+        "results/0/0/hessian/0/rate/spot/available",
+        "results/0/0/hessian/0/rate/spot/value",
+        "results/0/0/hessian/0/rate/volatility/available",
+        "results/0/0/hessian/0/rate/volatility/value",
+        "results/0/0/hessian/0/spot/rate/available",
+        "results/0/0/hessian/0/spot/rate/value",
+        "results/0/0/hessian/0/spot/spot/available",
+        "results/0/0/hessian/0/spot/spot/value",
+        "results/0/0/hessian/0/spot/volatility/available",
+        "results/0/0/hessian/0/spot/volatility/value",
+        "results/0/0/hessian/0/volatility/rate/available",
+        "results/0/0/hessian/0/volatility/rate/value",
+        "results/0/0/hessian/0/volatility/spot/available",
+        "results/0/0/hessian/0/volatility/spot/value",
+        "results/0/0/hessian/0/volatility/volatility/available",
+        "results/0/0/hessian/0/volatility/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 4.166599683230743e-05,
+        "valuation_seconds": 0.0011165420000907034,
+        "total_seconds": 0.0011582079969230108
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "5b2431833fc7c11ca2febe5b21a401a1522cbe41c33358a4a060237d8d7383af"
+}

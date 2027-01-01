@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "americanoption_pv",
+    "suite": "compact",
+    "category": "pv",
+    "axes": {},
+    "points": [
+      {
+        "coordinates": {},
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.2,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "AmericanOption",
+                  "kwargs": {
+                    "asset_id": "asset",
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "maturity": 1.0,
+                    "num_exercise_dates": 5,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "PUT"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 256,
+          "num_paths_presim": 384,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": true
+      }
+    ]
+  },
+  "axis_order": [],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": true,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "8a09e5ecf1d335dbf455d4d85766bfda439ffdcd69b1630ba26f56e2e2267a55"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "94430cbac7ef59bdabdd22fa0fda60fc4440fc33d38e557154b82e3f81617483"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "eb4e38ce992107723b0f3da343e1b8253a6fa8331866ca7a967a404f5cb0f665"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "8cc3ac45fbe53f058610448ec1aace5d8546135c2b182be6759d54f2efb47e63"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "fcf9f615fa7484f6f072d9eea1a2a8178086daeed1c9a8b205e9b088ed11002b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "d7c131f09273dd82a4f77895b28d4156a3b08005e5b03bf779fb8ec5aff628ea"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "4c9d96f06035bd24a35c5851e5dc2b51b5d9ac350988f57c694f702404230127"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "27bf5acd5a69104ecaed05e7991920dcac82932b9f3e6f8c71d8cf1e5cb2a02c"
+        }
+      ],
+      "array_keys": [
+        "diagnostics/internal_exposure_timeline",
+        "diagnostics/netting_set_0/netted_discounted_cashflows",
+        "diagnostics/reporting_exposure_timeline",
+        "diagnostics/simulation_timeline",
+        "diagnostics/trade_0/discounted_cashflows",
+        "diagnostics/trade_0/event_0/cashflows",
+        "diagnostics/trade_0/event_0/state",
+        "diagnostics/trade_0/event_1/cashflows",
+        "diagnostics/trade_0/event_1/state",
+        "diagnostics/trade_0/event_2/cashflows",
+        "diagnostics/trade_0/event_2/state",
+        "diagnostics/trade_0/event_3/cashflows",
+        "diagnostics/trade_0/event_3/state",
+        "diagnostics/trade_0/event_4/cashflows",
+        "diagnostics/trade_0/event_4/state",
+        "diagnostics/trade_0/exposure_profiles",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.000291000003926456,
+        "valuation_seconds": 0.0028553329975693487,
+        "total_seconds": 0.0031463330014958046
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "6701d6c7ae12eb52afba13b6f181c20425550dd9a33a9e1fabfd4c582af18f27"
+}

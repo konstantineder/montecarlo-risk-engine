@@ -30,6 +30,12 @@ class Equity(Product):
         equity=Equity(self.get_asset_id())
         return UnderlyingRequest(equity)
     
+    def build_underlying_graph(self, builder, phase):
+        # A custom equity subclass may implement a different get_value().
+        if type(self) is not Equity or "get_value" in vars(self):
+            return None
+        return builder.atomic(phase, self.spot_requests[(0, self.get_asset_id())].handle)
+
     def get_value(self, resolved_atomic_requests):
         asset_id = self.get_asset_id()
         return self.get_resolved_atomic_request(

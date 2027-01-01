@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "storage_schwartz_exposure",
+    "suite": "compact",
+    "category": "exposure",
+    "axes": {},
+    "points": [
+      {
+        "coordinates": {},
+        "model": {
+          "type": "SchwartzTwoFactorModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "curve_times": [
+              0.0,
+              0.5,
+              1.0,
+              2.0
+            ],
+            "curve_values": [
+              95.0,
+              105.0,
+              100.0,
+              110.0
+            ],
+            "rate": 0.01,
+            "short_term_mean_reversion": 0.8,
+            "short_term_vol": 0.1,
+            "long_term_drift": 0.01,
+            "long_term_vol": 0.08,
+            "rho": 0.2,
+            "asset_id": "gas"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "Storage",
+                  "kwargs": {
+                    "asset_id": "gas",
+                    "start_date": 0.0,
+                    "end_date": 2.0,
+                    "initial_amount": 1.0,
+                    "storage_config": {
+                      "type": "StorageConfig",
+                      "calls": [
+                        [
+                          "add_volume_constraint",
+                          [
+                            0.0,
+                            2.0,
+                            0.0,
+                            6.0,
+                            0.0
+                          ]
+                        ],
+                        [
+                          "add_injection_flexibility",
+                          [
+                            0.0,
+                            2.0,
+                            0.0,
+                            2.0
+                          ]
+                        ],
+                        [
+                          "add_withdrawal_flexibility",
+                          [
+                            0.0,
+                            2.0,
+                            0.0,
+                            2.0
+                          ]
+                        ],
+                        [
+                          "add_variable_injection_cost",
+                          [
+                            0.0,
+                            0.1
+                          ]
+                        ],
+                        [
+                          "add_variable_withdrawal_cost",
+                          [
+                            0.0,
+                            0.1
+                          ]
+                        ]
+                      ]
+                    },
+                    "num_states": 4
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "EPEMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "PFEMetric",
+            "kwargs": {
+              "quantile": 0.9
+            }
+          }
+        ],
+        "exposure_timeline": [
+          0.0,
+          0.5,
+          1.0,
+          1.5,
+          2.0
+        ],
+        "simulation": {
+          "num_paths_mainsim": 128,
+          "num_paths_presim": 256,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": true
+      }
+    ]
+  },
+  "axis_order": [],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv",
+          "epe",
+          "pfe[0.9]"
+        ],
+        "model_parameters": [
+          "rate",
+          "short_term_mean_reversion",
+          "short_term_vol",
+          "long_term_drift",
+          "long_term_vol",
+          "rho"
+        ],
+        "uses_pre_simulation": true,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "2c0d6ca973dc01ee4da223ea203ac20fc0def1d833b244ad9a57ef96ac2885c8"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "033c6e681c549dc53c64f753db354d14e667812c7b0702721e0686e0a1b69891"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "99b8a0ca671ddc94e37cd05422db08d24a0284292922b26917e8fe7c0e130ab9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c8e4f0bf17f5bbe4872f14ef1be5eca2152f9e1ef8bead432810c14e3173cc03"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            128,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c2ab5fa847d20caa014ad34c8746150d4e12944484804d37f2091bcd5a2f1172"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            128,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "dd42c834ae01f2f8897cec7caf7ad4ddf63b7d1cd70d7ff36b18879c69ab2aac"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            128,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "cbcc1299997d6b96088ec38f74f87e2335bf4c09550c3411bee56a81bd7e2b12"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            128,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a78da6ece5dc57774241767a5eadcdb8bcffb182fa760a1706633220228f5ea2"
+        }
+      ],
+      "array_keys": [
+        "diagnostics/internal_exposure_timeline",
+        "diagnostics/netting_set_0/netted_discounted_cashflows",
+        "diagnostics/netting_set_0/netted_exposure_profiles",
+        "diagnostics/netting_set_0/unsecured_exposures",
+        "diagnostics/reporting_exposure_timeline",
+        "diagnostics/simulation_timeline",
+        "diagnostics/trade_0/discounted_cashflows",
+        "diagnostics/trade_0/event_0/cashflows",
+        "diagnostics/trade_0/event_0/state",
+        "diagnostics/trade_0/event_1/cashflows",
+        "diagnostics/trade_0/event_1/state",
+        "diagnostics/trade_0/exposure_profiles",
+        "results/0/0/gradient/0/long_term_drift/available",
+        "results/0/0/gradient/0/long_term_drift/value",
+        "results/0/0/gradient/0/long_term_vol/available",
+        "results/0/0/gradient/0/long_term_vol/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/rho/value",
+        "results/0/0/gradient/0/short_term_mean_reversion/available",
+        "results/0/0/gradient/0/short_term_mean_reversion/value",
+        "results/0/0/gradient/0/short_term_vol/available",
+        "results/0/0/gradient/0/short_term_vol/value",
+        "results/0/0/mc_error",
+        "results/0/0/value",
+        "results/0/1/gradient/0/long_term_drift/available",
+        "results/0/1/gradient/0/long_term_drift/value",
+        "results/0/1/gradient/0/long_term_vol/available",
+        "results/0/1/gradient/0/long_term_vol/value",
+        "results/0/1/gradient/0/rate/available",
+        "results/0/1/gradient/0/rate/value",
+        "results/0/1/gradient/0/rho/available",
+        "results/0/1/gradient/0/rho/value",
+        "results/0/1/gradient/0/short_term_mean_reversion/available",
+        "results/0/1/gradient/0/short_term_mean_reversion/value",
+        "results/0/1/gradient/0/short_term_vol/available",
+        "results/0/1/gradient/0/short_term_vol/value",
+        "results/0/1/gradient/1/long_term_drift/available",
+        "results/0/1/gradient/1/long_term_drift/value",
+        "results/0/1/gradient/1/long_term_vol/available",
+        "results/0/1/gradient/1/long_term_vol/value",
+        "results/0/1/gradient/1/rate/available",
+        "results/0/1/gradient/1/rate/value",
+        "results/0/1/gradient/1/rho/available",
+        "results/0/1/gradient/1/rho/value",
+        "results/0/1/gradient/1/short_term_mean_reversion/available",
+        "results/0/1/gradient/1/short_term_mean_reversion/value",
+        "results/0/1/gradient/1/short_term_vol/available",
+        "results/0/1/gradient/1/short_term_vol/value",
+        "results/0/1/gradient/2/long_term_drift/available",
+        "results/0/1/gradient/2/long_term_drift/value",
+        "results/0/1/gradient/2/long_term_vol/available",
+        "results/0/1/gradient/2/long_term_vol/value",
+        "results/0/1/gradient/2/rate/available",
+        "results/0/1/gradient/2/rate/value",
+        "results/0/1/gradient/2/rho/available",
+        "results/0/1/gradient/2/rho/value",
+        "results/0/1/gradient/2/short_term_mean_reversion/available",
+        "results/0/1/gradient/2/short_term_mean_reversion/value",
+        "results/0/1/gradient/2/short_term_vol/available",
+        "results/0/1/gradient/2/short_term_vol/value",
+        "results/0/1/gradient/3/long_term_drift/available",
+        "results/0/1/gradient/3/long_term_drift/value",
+        "results/0/1/gradient/3/long_term_vol/available",
+        "results/0/1/gradient/3/long_term_vol/value",
+        "results/0/1/gradient/3/rate/available",
+        "results/0/1/gradient/3/rate/value",
+        "results/0/1/gradient/3/rho/available",
+        "results/0/1/gradient/3/rho/value",
+        "results/0/1/gradient/3/short_term_mean_reversion/available",
+        "results/0/1/gradient/3/short_term_mean_reversion/value",
+        "results/0/1/gradient/3/short_term_vol/available",
+        "results/0/1/gradient/3/short_term_vol/value",
+        "results/0/1/gradient/4/long_term_drift/available",
+        "results/0/1/gradient/4/long_term_drift/value",
+        "results/0/1/gradient/4/long_term_vol/available",
+        "results/0/1/gradient/4/long_term_vol/value",
+        "results/0/1/gradient/4/rate/available",
+        "results/0/1/gradient/4/rate/value",
+        "results/0/1/gradient/4/rho/available",
+        "results/0/1/gradient/4/rho/value",
+        "results/0/1/gradient/4/short_term_mean_reversion/available",
+        "results/0/1/gradient/4/short_term_mean_reversion/value",
+        "results/0/1/gradient/4/short_term_vol/available",
+        "results/0/1/gradient/4/short_term_vol/value",
+        "results/0/1/mc_error",
+        "results/0/1/value",
+        "results/0/2/gradient/0/long_term_drift/available",
+        "results/0/2/gradient/0/long_term_drift/value",
+        "results/0/2/gradient/0/long_term_vol/available",
+        "results/0/2/gradient/0/long_term_vol/value",
+        "results/0/2/gradient/0/rate/available",
+        "results/0/2/gradient/0/rate/value",
+        "results/0/2/gradient/0/rho/available",
+        "results/0/2/gradient/0/rho/value",
+        "results/0/2/gradient/0/short_term_mean_reversion/available",
+        "results/0/2/gradient/0/short_term_mean_reversion/value",
+        "results/0/2/gradient/0/short_term_vol/available",
+        "results/0/2/gradient/0/short_term_vol/value",
+        "results/0/2/gradient/1/long_term_drift/available",
+        "results/0/2/gradient/1/long_term_drift/value",
+        "results/0/2/gradient/1/long_term_vol/available",
+        "results/0/2/gradient/1/long_term_vol/value",
+        "results/0/2/gradient/1/rate/available",
+        "results/0/2/gradient/1/rate/value",
+        "results/0/2/gradient/1/rho/available",
+        "results/0/2/gradient/1/rho/value",
+        "results/0/2/gradient/1/short_term_mean_reversion/available",
+        "results/0/2/gradient/1/short_term_mean_reversion/value",
+        "results/0/2/gradient/1/short_term_vol/available",
+        "results/0/2/gradient/1/short_term_vol/value",
+        "results/0/2/gradient/2/long_term_drift/available",
+        "results/0/2/gradient/2/long_term_drift/value",
+        "results/0/2/gradient/2/long_term_vol/available",
+        "results/0/2/gradient/2/long_term_vol/value",
+        "results/0/2/gradient/2/rate/available",
+        "results/0/2/gradient/2/rate/value",
+        "results/0/2/gradient/2/rho/available",
+        "results/0/2/gradient/2/rho/value",
+        "results/0/2/gradient/2/short_term_mean_reversion/available",
+        "results/0/2/gradient/2/short_term_mean_reversion/value",
+        "results/0/2/gradient/2/short_term_vol/available",
+        "results/0/2/gradient/2/short_term_vol/value",
+        "results/0/2/gradient/3/long_term_drift/available",
+        "results/0/2/gradient/3/long_term_drift/value",
+        "results/0/2/gradient/3/long_term_vol/available",
+        "results/0/2/gradient/3/long_term_vol/value",
+        "results/0/2/gradient/3/rate/available",
+        "results/0/2/gradient/3/rate/value",
+        "results/0/2/gradient/3/rho/available",
+        "results/0/2/gradient/3/rho/value",
+        "results/0/2/gradient/3/short_term_mean_reversion/available",
+        "results/0/2/gradient/3/short_term_mean_reversion/value",
+        "results/0/2/gradient/3/short_term_vol/available",
+        "results/0/2/gradient/3/short_term_vol/value",
+        "results/0/2/gradient/4/long_term_drift/available",
+        "results/0/2/gradient/4/long_term_drift/value",
+        "results/0/2/gradient/4/long_term_vol/available",
+        "results/0/2/gradient/4/long_term_vol/value",
+        "results/0/2/gradient/4/rate/available",
+        "results/0/2/gradient/4/rate/value",
+        "results/0/2/gradient/4/rho/available",
+        "results/0/2/gradient/4/rho/value",
+        "results/0/2/gradient/4/short_term_mean_reversion/available",
+        "results/0/2/gradient/4/short_term_mean_reversion/value",
+        "results/0/2/gradient/4/short_term_vol/available",
+        "results/0/2/gradient/4/short_term_vol/value",
+        "results/0/2/mc_error",
+        "results/0/2/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0029631249999511056,
+        "valuation_seconds": 0.03114679199643433,
+        "total_seconds": 0.034109916996385437
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "94276078ba520539ca6802fd1f6a4fab94e2da804153388803c9b02aadeb1221"
+}

@@ -1,5 +1,5 @@
 from products.product import *
-from maths.maths import fuzzy_max
+from products.valuation_kernels import vanilla_payoff, black_scholes_spot_volatility, black_scholes_price
 from math import pi
 from request_interface.request_types import AtomicRequestType, AtomicRequest
 from collections import defaultdict
@@ -10,6 +10,7 @@ from models.black_scholes_multi import BlackScholesMulti
 from models.heston import HestonModel
 from models.vasicek import VasicekModel
 from products.bond import Bond
+from products.equity import Equity
 from scipy.integrate import quad
 import numpy as np
 
@@ -19,6 +20,8 @@ class EuropeanOption(Product):
     Payoff depends on specification of the underlying
     Current product classes supported for underlying: Equity, Bond and Swap
     """
+    graph_supported = True
+
     def __init__(
         self, 
         underlying     : Product, 
@@ -29,7 +32,7 @@ class EuropeanOption(Product):
     ):
         
         super().__init__(
-            asset_ids=[asset_id],
+            asset_ids=[underlying.get_asset_id() if asset_id is None else asset_id],
             product_family=ProductFamily.VANILLA_TERMINAL_OPTION,
         )
         self.exercise_date = torch.tensor([exercise_date], dtype=FLOAT,device=device)
@@ -44,13 +47,26 @@ class EuropeanOption(Product):
         self.numeraire_requests={0: AtomicRequest(AtomicRequestType.NUMERAIRE,exercise_date)}
         self.underlying_requests={0: underlying.generate_underlying_requests_for_date(exercise_date)}
 
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_european_event(trade_index, phase, state)
+
+    def build_payoff_graph(self, builder, trade_index, phase, values):
+        from graph.nodes import VanillaPayoffNode
+        return builder.register(VanillaPayoffNode(
+            phase, (values, builder.tensor(self.strike)), self.option_type,
+            self.smoothing_eps if self.requires_fuzzy_logic else None, self.smoothing_type,
+        ))
+
+    def build_analytical_graph(self, builder, trade_index, phase, valuation, dependencies, date):
+        from graph.valuation import AnalyticalValueNode, VanillaAnalyticalFormula
+        return builder.register(AnalyticalValueNode(
+            phase, dependencies + (builder.tensor(self.strike), builder.tensor(self.exercise_date)),
+            VanillaAnalyticalFormula(self.option_type), self.get_asset_id(), date,
+        ))
+
     def payoff(self, spots: torch.Tensor, model: Model):
-        intrinsic = spots - self.strike if self.option_type == OptionType.CALL else self.strike - spots
-        return fuzzy_max(
-            intrinsic,
-            eps=self.smoothing_eps if self.requires_fuzzy_logic else None,
-            smoothing_type=self.smoothing_type,
-        )
+        return vanilla_payoff(spots, self.strike, self.option_type,
+                             self.smoothing_eps if self.requires_fuzzy_logic else None, self.smoothing_type)
 
     def compute_normalized_cashflows(
         self, 
@@ -69,19 +85,7 @@ class EuropeanOption(Product):
         self,
         model: BlackScholesModel | BlackScholesMulti,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        spot = model.get_spot()
-        sigma = model.get_volatility()
-
-        if spot.numel() > 1 or sigma.numel() > 1:
-            asset_id = self.get_asset_id()
-            if asset_id not in model.asset_ids:
-                raise ValueError(
-                    f"Asset id '{asset_id}' not found in model asset ids {model.asset_ids}."
-                )
-            asset_idx = model.asset_ids.index(asset_id)
-            spot = spot.reshape(-1)[asset_idx : asset_idx + 1]
-            sigma = sigma.reshape(-1)[asset_idx : asset_idx + 1]
-        return spot, sigma
+        return black_scholes_spot_volatility(model, self.get_asset_id())
 
     def _compute_black_scholes_price(
         self,
@@ -90,17 +94,7 @@ class EuropeanOption(Product):
         sigma: torch.Tensor,
         time_to_maturity: torch.Tensor,
     ) -> torch.Tensor:
-        d1 = (
-            torch.log(spot / self.strike)
-            + (rate + 0.5 * sigma ** 2) * time_to_maturity
-        ) / (sigma * torch.sqrt(time_to_maturity))
-        d2 = d1 - sigma * torch.sqrt(time_to_maturity)
-
-        norm = torch.distributions.Normal(0.0, 1.0)
-
-        if self.option_type == OptionType.CALL:
-            return spot * norm.cdf(d1) - self.strike * torch.exp(-rate * time_to_maturity) * norm.cdf(d2)
-        return self.strike * torch.exp(-rate * time_to_maturity) * norm.cdf(-d2) - spot * norm.cdf(-d1)
+        return black_scholes_price(spot, rate, sigma, time_to_maturity, self.strike, self.option_type)
 
     def compute_pv_analytically(self, model: BlackScholesModel | BlackScholesMulti):
         spot, sigma = self._get_black_scholes_spot_and_volatility(model)
@@ -113,10 +107,10 @@ class EuropeanOption(Product):
         )
 
     def supports_analytic_pv(self, model: Model) -> bool:
-        return isinstance(model, (BlackScholesModel, BlackScholesMulti))
+        return isinstance(self.underlying, Equity) and isinstance(model, (BlackScholesModel, BlackScholesMulti))
 
     def supports_analytic_exposure(self, model: Model) -> bool:
-        return isinstance(model, (BlackScholesModel, BlackScholesMulti))
+        return isinstance(self.underlying, Equity) and isinstance(model, (BlackScholesModel, BlackScholesMulti))
 
     def compute_discounted_exposure_analytically(
         self,

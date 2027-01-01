@@ -13,6 +13,8 @@ class BarrierOptionType(Enum):
 # Barrier Option implementation
 # Supports both single barrier and double barrier options
 class BarrierOption(Product):
+    graph_supported = True
+
     def __init__(
         self, 
         startdate                  : float, # Startdate of the contract           
@@ -301,6 +303,35 @@ class BarrierOption(Product):
                 return NotImplementedError(f"Analytical method for {self.barrier_option_type1} not yet implemented")
 
     
+    def get_graph_event_requests(self, event_index):
+        return (
+            [request.handle for request in self.spot_requests.values()]
+            + [self.numeraire_requests[len(self.product_timeline) - 1].handle],
+            [],
+        )
+
+    def build_payoff_graph(self, builder, trade_index, phase, values):
+        from graph.nodes import BarrierPayoffNode, BrownianBridgePayoffNode
+        if self.use_brownian_bridge:
+            dependencies = (values, builder.tensor(self.maturity), builder.tensor(self.strike),
+                            builder.tensor(self.barrier1), builder.inputs.random_stream(self.rng))
+            node = BrownianBridgePayoffNode
+        else:
+            dependencies = (values, builder.tensor(self.strike), builder.tensor(self.barrier1))
+            node = BarrierPayoffNode
+        if self.barrier2 is not None:
+            dependencies += (builder.tensor(self.barrier2),)
+        return builder.register(node(
+            phase, dependencies, self.option_type, self.barrier_option_type1, self.barrier_option_type2,
+        ))
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_terminal_event(
+            trade_index, phase, state,
+            [self.spot_requests[(index, self.get_asset_id())] for index in range(len(self.modeling_timeline))],
+            self.numeraire_requests[len(self.product_timeline) - 1], stack=True
+        )
+
     def compute_normalized_cashflows(self, time_idx, model, resolved_requests, regression_RegressionFunction=None, state=None):
         monitored_paths = torch.stack(
             [

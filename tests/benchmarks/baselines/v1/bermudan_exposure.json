@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "bermudan_exposure",
+    "suite": "compact",
+    "category": "exposure",
+    "axes": {},
+    "points": [
+      {
+        "coordinates": {},
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.2,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "BermudanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_dates": [
+                      0.35,
+                      0.7,
+                      1.0
+                    ],
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "PUT"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "EPEMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "PFEMetric",
+            "kwargs": {
+              "quantile": 0.9
+            }
+          }
+        ],
+        "exposure_timeline": [
+          0.0,
+          0.2,
+          0.35,
+          0.55,
+          0.7,
+          1.0,
+          1.2
+        ],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 768,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": true
+      }
+    ]
+  },
+  "axis_order": [],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv",
+          "epe",
+          "pfe[0.9]"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": true,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "17bd9d1980ef4c3d04e8090d6f5d4fd0ebef4831a69c89df6459bfc2565d1482"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "247c472501ff097b36b0cb9ff2769eade4f840a51346d81834159b38cb7febec"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "b9cea6276a9c5170ad44c9927aad9b04d4601aa26ca506abe9eed029634d5736"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "08ea65a0998783d5fb0e088481f71240ff5723329ce6959d89551e960b252d27"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ff083413a3b20e143fbd5a95e3cad7c3439fd4eb890c1310e2b88f6295635519"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "a33a7840142103a246a848de9fcf157d4d8decb14760a0f03f8014aabb804e74"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "bc8302687755248c5f280fabbbd7d82506146ce9f0dfeb416835009d0cc387f7"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "9d4ff8f160ed0a14f2b2191ab16b5ccb7fb6a96bcfb7834bc4d1736254bf3f8a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "0c30646dbe54b4e5d76ba968d678483b4c2af5dd39efb17a4f80c2710cd2d337"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "e539e88b7e7ae21e6d7f73b215cf186af0447741e007b4594827e48a853ccd0f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "dafde04e61f53001b69ab26e216390afceaea774e60ebe9328f91bdad1b3adce"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "f61bb1598dc21cac15e8908b1593104f6ebbbcabc9784e04229f35695e33c4df"
+        }
+      ],
+      "array_keys": [
+        "diagnostics/internal_exposure_timeline",
+        "diagnostics/netting_set_0/netted_discounted_cashflows",
+        "diagnostics/netting_set_0/netted_exposure_profiles",
+        "diagnostics/netting_set_0/unsecured_exposures",
+        "diagnostics/reporting_exposure_timeline",
+        "diagnostics/simulation_timeline",
+        "diagnostics/trade_0/discounted_cashflows",
+        "diagnostics/trade_0/event_0/cashflows",
+        "diagnostics/trade_0/event_0/state",
+        "diagnostics/trade_0/event_1/cashflows",
+        "diagnostics/trade_0/event_1/state",
+        "diagnostics/trade_0/event_2/cashflows",
+        "diagnostics/trade_0/event_2/state",
+        "diagnostics/trade_0/exposure_profiles",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value",
+        "results/0/1/gradient/0/rate/available",
+        "results/0/1/gradient/0/rate/value",
+        "results/0/1/gradient/0/spot/available",
+        "results/0/1/gradient/0/spot/value",
+        "results/0/1/gradient/0/volatility/available",
+        "results/0/1/gradient/0/volatility/value",
+        "results/0/1/gradient/1/rate/available",
+        "results/0/1/gradient/1/rate/value",
+        "results/0/1/gradient/1/spot/available",
+        "results/0/1/gradient/1/spot/value",
+        "results/0/1/gradient/1/volatility/available",
+        "results/0/1/gradient/1/volatility/value",
+        "results/0/1/gradient/2/rate/available",
+        "results/0/1/gradient/2/rate/value",
+        "results/0/1/gradient/2/spot/available",
+        "results/0/1/gradient/2/spot/value",
+        "results/0/1/gradient/2/volatility/available",
+        "results/0/1/gradient/2/volatility/value",
+        "results/0/1/gradient/3/rate/available",
+        "results/0/1/gradient/3/rate/value",
+        "results/0/1/gradient/3/spot/available",
+        "results/0/1/gradient/3/spot/value",
+        "results/0/1/gradient/3/volatility/available",
+        "results/0/1/gradient/3/volatility/value",
+        "results/0/1/gradient/4/rate/available",
+        "results/0/1/gradient/4/rate/value",
+        "results/0/1/gradient/4/spot/available",
+        "results/0/1/gradient/4/spot/value",
+        "results/0/1/gradient/4/volatility/available",
+        "results/0/1/gradient/4/volatility/value",
+        "results/0/1/gradient/5/rate/available",
+        "results/0/1/gradient/5/rate/value",
+        "results/0/1/gradient/5/spot/available",
+        "results/0/1/gradient/5/spot/value",
+        "results/0/1/gradient/5/volatility/available",
+        "results/0/1/gradient/5/volatility/value",
+        "results/0/1/gradient/6/rate/available",
+        "results/0/1/gradient/6/rate/value",
+        "results/0/1/gradient/6/spot/available",
+        "results/0/1/gradient/6/spot/value",
+        "results/0/1/gradient/6/volatility/available",
+        "results/0/1/gradient/6/volatility/value",
+        "results/0/1/mc_error",
+        "results/0/1/value",
+        "results/0/2/gradient/0/rate/available",
+        "results/0/2/gradient/0/rate/value",
+        "results/0/2/gradient/0/spot/available",
+        "results/0/2/gradient/0/spot/value",
+        "results/0/2/gradient/0/volatility/available",
+        "results/0/2/gradient/0/volatility/value",
+        "results/0/2/gradient/1/rate/available",
+        "results/0/2/gradient/1/rate/value",
+        "results/0/2/gradient/1/spot/available",
+        "results/0/2/gradient/1/spot/value",
+        "results/0/2/gradient/1/volatility/available",
+        "results/0/2/gradient/1/volatility/value",
+        "results/0/2/gradient/2/rate/available",
+        "results/0/2/gradient/2/rate/value",
+        "results/0/2/gradient/2/spot/available",
+        "results/0/2/gradient/2/spot/value",
+        "results/0/2/gradient/2/volatility/available",
+        "results/0/2/gradient/2/volatility/value",
+        "results/0/2/gradient/3/rate/available",
+        "results/0/2/gradient/3/rate/value",
+        "results/0/2/gradient/3/spot/available",
+        "results/0/2/gradient/3/spot/value",
+        "results/0/2/gradient/3/volatility/available",
+        "results/0/2/gradient/3/volatility/value",
+        "results/0/2/gradient/4/rate/available",
+        "results/0/2/gradient/4/rate/value",
+        "results/0/2/gradient/4/spot/available",
+        "results/0/2/gradient/4/spot/value",
+        "results/0/2/gradient/4/volatility/available",
+        "results/0/2/gradient/4/volatility/value",
+        "results/0/2/gradient/5/rate/available",
+        "results/0/2/gradient/5/rate/value",
+        "results/0/2/gradient/5/spot/available",
+        "results/0/2/gradient/5/spot/value",
+        "results/0/2/gradient/5/volatility/available",
+        "results/0/2/gradient/5/volatility/value",
+        "results/0/2/gradient/6/rate/available",
+        "results/0/2/gradient/6/rate/value",
+        "results/0/2/gradient/6/spot/available",
+        "results/0/2/gradient/6/spot/value",
+        "results/0/2/gradient/6/volatility/available",
+        "results/0/2/gradient/6/volatility/value",
+        "results/0/2/mc_error",
+        "results/0/2/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0002734579975367524,
+        "valuation_seconds": 0.04605954200087581,
+        "total_seconds": 0.04633299999841256
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "18f14fbea884e214bb93a85c2cbdca1de917b872b4cede1d7a7f74d0d3867d33"
+}

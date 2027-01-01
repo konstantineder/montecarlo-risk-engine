@@ -1,4 +1,5 @@
 from context import *
+import argparse
 import logging
 import os
 import sys
@@ -10,7 +11,7 @@ import torch
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pv_tests")))
 
-from common.enums import SimulationScheme
+from common.enums import ExecutionMode, SimulationScheme
 from common.packages import FLOAT, device
 from controller.controller import SimulationController
 from products.netting_set import NettingSet
@@ -40,6 +41,22 @@ DEFAULT_HAZARD_RATES: dict[float, float] = {
     15.0: 0.0036969930706003337,
     20.0: 0.003791311459217732,
 }
+
+
+class BenchmarkController(SimulationController):
+    """Record structural graph statistics without retaining any run tensors."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.graph_statistics = {}
+
+    def _observe_graph_result(self, program, context):
+        self.graph_statistics = {
+            "graph_nodes": len(program.graph.nodes),
+            "scheduled_nodes": len(program.graph.schedule),
+            "product_cse_hits": program.product_cse_hits,
+            "unique_product_graphs": len(program.trades) - program.product_cse_hits,
+        }
 
 
 def build_default_probability_profile(
@@ -83,7 +100,10 @@ def run_cva_benchmark(
     deterministic_credit: bool = False,
     market_credit_correlation: float = 0.0,
     recovery_rate: float = 0.4,
+    execution_mode: ExecutionMode = ExecutionMode.GRAPH,
+    enable_product_cse: bool = True,
 ):
+    execution_mode = ExecutionMode(execution_mode)
     asset_ids = [f"asset_{idx}" for idx in range(num_assets)]
     market_correlation_matrix = build_correlation_matrix(num_assets=num_assets, rho=0.35)
     market_model = BlackScholesMulti(
@@ -133,7 +153,7 @@ def run_cva_benchmark(
         margin_period_of_risk=mpor_years,
     )
     cva_metric = CVAMetric(counterparty_id=COUNTERPARTY_ID, recovery_rate=recovery_rate)
-    controller = SimulationController(
+    controller = BenchmarkController(
         netting_sets=[netting_set],
         model=model,
         risk_metrics=RiskMetrics(
@@ -144,6 +164,8 @@ def run_cva_benchmark(
         num_paths_presim=num_paths_pre,
         num_steps=num_steps,
         simulation_scheme=SimulationScheme.EULER,
+        execution_mode=execution_mode,
+        enable_graph_cse=enable_product_cse,
         differentiate=False,
     )
 
@@ -162,6 +184,8 @@ def run_cva_benchmark(
 
     summary = {
         "device": str(device),
+        "execution_mode": ExecutionMode.GRAPH.value if controller.uses_graph else ExecutionMode.LEGACY.value,
+        "product_cse_enabled": controller.uses_graph and enable_product_cse,
         "num_assets": num_assets,
         "num_products": len(products),
         "num_european": num_european,
@@ -189,17 +213,42 @@ def run_cva_benchmark(
         "cumulative_default_probability": cumulative_default_probability,
         "default_increment": default_increment,
         **profile,
+        **controller.graph_statistics,
     }
     return summary
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    summary = run_cva_benchmark(deterministic_credit=False, market_credit_correlation=0.2)
+    parser = argparse.ArgumentParser(description="Benchmark CVA valuation of a large mixed netting set.")
+    parser.add_argument(
+        "--execution-mode",
+        choices=[ExecutionMode.GRAPH.value, ExecutionMode.LEGACY.value],
+        default=ExecutionMode.GRAPH.value,
+        help="Execution architecture (default: graph).",
+    )
+    parser.add_argument(
+        "--no-graph-cse", "--no-product-cse", dest="no_product_cse", action="store_true",
+        help="Disable structural node deduplication and multiplicity grouping for a graph comparison.",
+    )
+    args = parser.parse_args()
+    summary = run_cva_benchmark(
+        deterministic_credit=False,
+        market_credit_correlation=0.2,
+        execution_mode=ExecutionMode(args.execution_mode),
+        enable_product_cse=not args.no_product_cse,
+    )
 
     lines = [
         "Mixed State-Dependent Netting Set CVA Benchmark",
         f"device: {summary['device']}",
+        f"execution_mode: {summary['execution_mode']}",
+        f"product_cse_enabled: {summary['product_cse_enabled']}",
+        *(
+            [f"{key}: {summary[key]}" for key in
+             ("graph_nodes", "scheduled_nodes", "product_cse_hits", "unique_product_graphs")]
+            if summary["execution_mode"] == "graph" else []
+        ),
         f"num_assets: {summary['num_assets']}",
         f"num_products: {summary['num_products']}",
         f"num_european: {summary['num_european']}",
@@ -233,7 +282,7 @@ if __name__ == "__main__":
         f"mc_error: {summary['mc_error']:.6f}",
         f"total_seconds: {summary['total_seconds']:.6f}",
         f"products_per_second: {summary['products_per_second']:.2f}",
-        "phase_timings: see controller logger output",
+        "timing_scope: controller.run_simulation (includes graph compilation in graph mode)",
     ]
     output = "\n".join(lines)
     print(output)
@@ -273,10 +322,13 @@ if __name__ == "__main__":
     )
     plt.tight_layout()
 
-    plot_path = os.path.join(out_dir, "perf_mixed_state_dependent_netting_set_cva.png")
+    output_stem = f"perf_mixed_state_dependent_netting_set_cva_{summary['execution_mode']}"
+    if summary["execution_mode"] == "graph" and not summary["product_cse_enabled"]:
+        output_stem += "_no_product_cse"
+    plot_path = os.path.join(out_dir, f"{output_stem}.png")
     plt.savefig(plot_path)
 
-    summary_path = os.path.join(out_dir, "perf_mixed_state_dependent_netting_set_cva.txt")
+    summary_path = os.path.join(out_dir, f"{output_stem}.txt")
     with open(summary_path, "w", encoding="ascii") as fh:
         fh.write(output + "\n")
 

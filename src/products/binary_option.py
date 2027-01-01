@@ -1,12 +1,16 @@
 from products.product import *
-from maths.maths import FuzzyLogicSmoothingType, compute_degree_of_truth
+from maths.maths import FuzzyLogicSmoothingType
+from products.valuation_kernels import binary_payoff, binary_black_scholes_price
 from request_interface.request_types import AtomicRequestType, AtomicRequest
 from collections import defaultdict
+from models.black_scholes import BlackScholesModel
 
 class BinaryOption(Product):
     """
     Binary (digital) option
     """
+    graph_supported = True
+
     def __init__(
         self, 
         maturity      : float, 
@@ -35,35 +39,39 @@ class BinaryOption(Product):
 
     # Operator overloading of the payoff computation method
     # This method computes the payoff of a binary option based on the option type    
+    def _payoff_smoothing(self):
+        return self.smoothing_type if self.requires_fuzzy_logic else FuzzyLogicSmoothingType.SYMMETRIC_LINEAR
+
     def payoff(self, spots, model):
-        # Keep the existing linear indicator outside Hessian runs.
-        in_the_money = compute_degree_of_truth(
-            spots - self.strike,
-            eps=self.smoothing_eps,
-            smoothing_type=(
-                self.smoothing_type if self.requires_fuzzy_logic
-                else FuzzyLogicSmoothingType.SYMMETRIC_LINEAR
-            ),
-        )
-        if self.option_type == OptionType.PUT:
-            in_the_money = 1 - in_the_money
-        return self.payment_amount * in_the_money
+        return binary_payoff(spots, self.strike, self.payment_amount, self.option_type,
+                             self.smoothing_eps, self._payoff_smoothing())
+
+    def build_payoff_graph(self, builder, trade_index, phase, values):
+        from graph.nodes import BinaryPayoffNode
+        return builder.register(BinaryPayoffNode(
+            phase, (values, builder.tensor(self.strike), builder.tensor(self.payment_amount)),
+            self.option_type, self.smoothing_eps, self._payoff_smoothing(),
+        ))
+
+    def build_analytical_graph(self, builder, trade_index, phase, valuation, dependencies, date):
+        from graph.valuation import AnalyticalValueNode, BinaryAnalyticalFormula
+        return builder.register(AnalyticalValueNode(
+            phase, (builder.tensor(self.maturity), builder.tensor(self.strike), builder.tensor(self.payment_amount)),
+            BinaryAnalyticalFormula(self.option_type), self.get_asset_id(), date,
+        ))
+
+    def supports_analytic_pv(self, model):
+        return isinstance(model, BlackScholesModel)
 
     # Black-Scholes closed-form pricing for European options (see chapter 1)
     def compute_pv_analytically(self, model):
-        spot=model.get_spot()
-        rate=model.get_rate()
-        sigma=model.get_volatility()
+        return binary_black_scholes_price(model, self.maturity, self.strike, self.payment_amount, self.option_type)
 
-        norm = torch.distributions.Normal(0.0, 1.0)
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_terminal_event(
+            trade_index, phase, state, [self.spot_requests[(0, self.get_asset_id())]], self.numeraire_requests[0]
+        )
 
-        d2 = (torch.log(spot / self.strike) + (rate - 0.5 * sigma**2) * self.maturity) / (sigma * torch.sqrt(self.maturity))
-        if self.option_type == OptionType.CALL:
-            return self.payment_amount * torch.exp(-rate * self.maturity) * norm.cdf(d2)
-        else:
-            return self.payment_amount * torch.exp(-rate * self.maturity) * norm.cdf(-d2)
-    
-    
     def compute_normalized_cashflows(self, time_idx, model, resolved_requests, regression_RegressionFunction=None,state=None):
         asset_id = self.get_asset_id()
         spots = resolved_requests[0][self.spot_requests[(0, asset_id)].handle]

@@ -9,6 +9,8 @@ class AsianAveragingType(Enum):
 
 
 class AsianOption(Product):
+    graph_supported = True
+
     def __init__(
         self,
         startdate: float,
@@ -71,6 +73,20 @@ class AsianOption(Product):
     def payoff(self, spots, model):
         average = AsianOption._average_paths(spots, self.averaging_type)
         return AsianOption._payoff_from_average(average, self.strike, self.option_type)
+
+    def build_payoff_graph(self, builder, trade_index, phase, average):
+        from graph.nodes import VanillaPayoffNode
+        return builder.register(VanillaPayoffNode(
+            phase, (average, builder.tensor(self.strike)), self.option_type,
+        ))
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_asian_event(
+            trade_index, phase, state,
+            [self.spot_requests[(index, self.get_asset_id())] for index in range(len(self.modeling_timeline))],
+            self.numeraire_requests[len(self.product_timeline) - 1],
+            self.averaging_type == AsianAveragingType.GEOMETRIC,
+        )
 
     def compute_normalized_cashflows(
         self,

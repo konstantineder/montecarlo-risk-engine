@@ -9,6 +9,8 @@ class Bond(Product):
     Supports both fixed and floating coupon payments
     Depending on product specification supports Zerobonds, Coupon bonds and floating rate notes (FRN)
     """
+    graph_supported = True
+
     def __init__(
         self, 
         startdate    : float, # Startdate of contract
@@ -112,6 +114,49 @@ class Bond(Product):
         
         return UnderlyingRequest(bond)
     
+    def _graph_accrual(self, builder, phase, index, dates):
+        from graph.nodes import SubtractNode, TupleItemNode
+        timeline = builder.tensor(dates)
+        date = builder.register(TupleItemNode(phase, (timeline,), index))
+        previous = (builder.tensor(self.startdate) if index == 0 else
+                    builder.register(TupleItemNode(phase, (timeline,), index - 1)))
+        return builder.register(SubtractNode(phase, (date, previous)))
+
+    def build_cashflow_graph(self, builder, phase, event):
+        from graph.nodes import CouponNode, DiscountNode
+        numeraire = builder.requests.atomic(phase, self.numeraire_requests[event].handle)
+        rate = (builder.tensor(self.fixed_rate) if self.fixed_rate is not None else
+                builder.requests.atomic(phase, self.libor_requests[(event, self.get_asset_id())].handle))
+        accrual = self._graph_accrual(builder, phase, event, self.payment_dates)
+        dependencies = (rate, accrual)
+        if self.pays_notional and event == len(self.modeling_timeline) - 1:
+            dependencies += (builder.tensor(self.notional),)
+        cashflow = builder.register(CouponNode(phase, dependencies))
+        return builder.register(DiscountNode(phase, (cashflow, numeraire), column=True))
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        from graph.nodes import EventResultNode
+        cashflow = self.build_cashflow_graph(builder, phase, event_index)
+        return builder.register(EventResultNode(phase, (state, cashflow)))
+
+    def build_underlying_graph(self, builder, phase):
+        from graph.nodes import FixedBondValueNode, FloatingBondValueNode
+        if type(self) is not Bond or any(name in vars(self) for name in ("get_value", "get_value_fixed", "get_value_float")):
+            return None
+        notional = builder.tensor(self.notional)
+        asset = self.get_asset_id()
+        def discount(index):
+            return builder.atomic(phase, self.atomic_requests_for_underlying[(index, asset)].handle)
+        if self.fixed_rate is not None:
+            payments = []
+            for index in self.numeraire_requests:
+                payments.extend((self._graph_accrual(builder, phase, index, self.modeling_timeline), discount(index)))
+            return builder.register(FixedBondValueNode(
+                phase, (notional, builder.tensor(self.fixed_rate), *payments), self.pays_notional,
+            ))
+        discounts = tuple(discount(index) for index in range(len(self.numeraire_requests) + 1))
+        return builder.register(FloatingBondValueNode(phase, (notional, *discounts), self.pays_notional))
+
     def get_value(self, resolved_atomic_requests):
         if self.fixed_rate is not None:
             return self.get_value_fixed(resolved_atomic_requests)
@@ -119,7 +164,10 @@ class Bond(Product):
             return self.get_value_float(resolved_atomic_requests)
 
     def get_value_fixed(self, resolved_atomic_requests):
-        total_cashflow = torch.zeros_like(resolved_atomic_requests[0], dtype=FLOAT, device=device)
+        first_request = next(iter(self.atomic_requests_for_underlying.values()))
+        total_cashflow = torch.zeros_like(
+            resolved_atomic_requests[first_request.handle], dtype=FLOAT, device=device
+        )
 
         prev_time=self.startdate
         asset_id = self.get_asset_id()
@@ -143,7 +191,10 @@ class Bond(Product):
         return total_cashflow
     
     def get_value_float(self, resolved_atomic_requests: dict[tuple[int, str], list[torch.Tensor]]) -> torch.Tensor:
-        total_cashflow = torch.zeros_like(resolved_atomic_requests[0], dtype=FLOAT, device=device)
+        first_request = next(iter(self.atomic_requests_for_underlying.values()))
+        total_cashflow = torch.zeros_like(
+            resolved_atomic_requests[first_request.handle], dtype=FLOAT, device=device
+        )
 
         asset_id = self.get_asset_id()
         for t in self.numeraire_requests.keys():

@@ -11,7 +11,7 @@ DATE_TOL = 1e-12
 VOLUME_TOL = 1e-12
 
 
-@dataclass(order=True)
+@dataclass(order=True, frozen=True)
 class _RatePoint:
     point: float
     rate: float

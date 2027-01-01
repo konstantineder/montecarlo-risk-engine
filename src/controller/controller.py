@@ -1,5 +1,5 @@
 from common.packages import *
-from common.enums import SimulationScheme
+from common.enums import SimulationScheme, ExecutionMode, ValuationMode
 import logging
 import time
 from typing import List, Sequence
@@ -14,6 +14,7 @@ from controller.simulation_results import SimulationResults
 from products.netting_set import NettingSet
 from products.product import Product
 from collections import defaultdict
+from execution.plan import ExecutionPlan
 from maths.regression import RegressionFunction, PolyomialRegression
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,17 @@ class SimulationController:
         simulation_scheme   : SimulationScheme,       # Set Simulation Scheme: Schemes currently provided: Analytical, Euler, Milstein
         differentiate       : bool = False,           # Turn differentiation on or off
         regression_function : RegressionFunction = PolyomialRegression(degree=2),
+        execution_mode: ExecutionMode = ExecutionMode.AUTO,
+        valuation_mode: ValuationMode | None = None,
+        enable_product_cse: bool | None = None,
+        *,
+        enable_graph_cse: bool = True,
     ):  
+        self.execution_mode = ExecutionMode(execution_mode)
+        self.enable_graph_cse = enable_graph_cse if enable_product_cse is None else enable_product_cse
+        self.valuation_mode = None if valuation_mode is None else ValuationMode(valuation_mode)
+        if self.execution_mode == ExecutionMode.LEGACY and self.valuation_mode is not None:
+            raise ValueError("Explicit valuation modes require graph execution.")
         self.risk_metrics = risk_metrics
         netting_sets = list(netting_sets)
         if len(netting_sets) == 0:
@@ -106,12 +117,16 @@ class SimulationController:
         self.regression_function=regression_function
         self.requires_higher_order_derivatives=False
 
+        graph_supported = all(product.supports_graph_execution() for product in products)
+        self.uses_graph = self.execution_mode != ExecutionMode.LEGACY and graph_supported
+        if not self.uses_graph and (self.execution_mode == ExecutionMode.GRAPH or self.valuation_mode is not None):
+            raise ValueError("At least one product does not support graph execution.")
+
         # Label products
         # Used to store and retrieve regression coefficients
-        prod_id=0
-        for prod in products:
-            prod.product_id=prod_id
-            prod_id+=1
+        if not self.uses_graph:
+            for prod_id, prod in enumerate(products):
+                prod.product_id = prod_id
 
         # Set differentiation mode
         # If enabled, differentiation of metric outputs is performed via AAD
@@ -125,7 +140,8 @@ class SimulationController:
         degree = self.regression_function.get_degree()
         num_time_points = len(self.exposure_timeline)
 
-        for prod in products:
+        legacy_products = [] if self.uses_graph else products
+        for prod in legacy_products:
             prod._allocate_regression_coeffs(self.regression_function)
             num_states = prod.get_num_states()
 
@@ -143,6 +159,8 @@ class SimulationController:
         exposure_times = {t.item() for t in self.exposure_timeline}
         all_times = sorted(prod_times.union(exposure_times))
         self.simulation_timeline = torch.tensor(all_times, dtype=FLOAT, device=device)
+
+        self.execution_plan = ExecutionPlan.from_controller(self)
 
         # Decide whether regression is required
         self.requires_regression = any(
@@ -202,11 +220,28 @@ class SimulationController:
         return unique_names
 
     def _product_requires_regression(self, product: Product) -> bool:
+        if self.valuation_mode is not None:
+            from graph.valuation import AnalyticalExposure
+            if len(product.regression_timeline):
+                return True
+            return self.risk_metrics.requires_exposure_profiles() and (
+                self.valuation_mode == ValuationMode.MONTE_CARLO
+                or not AnalyticalExposure().supports(product, self.model)
+            )
         if len(product.regression_timeline) > 0:
             return True
         if not self.risk_metrics.requires_exposure_profiles():
             return False
         return not self._can_use_analytic_exposure_for_product(product)
+
+    @property
+    def enable_product_cse(self):
+        """Compatibility alias; CSE now applies to the whole graph registry."""
+        return self.enable_graph_cse
+
+    @enable_product_cse.setter
+    def enable_product_cse(self, enabled):
+        self.enable_graph_cse = enabled
 
     def _can_use_analytic_exposure_for_product(self, product: Product) -> bool:
         supported_metric_types = {MetricType.PV, MetricType.EPE, MetricType.PFE}
@@ -608,6 +643,9 @@ class SimulationController:
                 )
             )
 
+        return self._build_simulation_results(results)
+
+    def _build_simulation_results(self, results):
         # If differentiation is enabled, compute and store first order derivatives
         # via algorithmic adjoint differentiation (AAD) using PyTorch 'autograd' method
         # for each metric output for each product
@@ -620,13 +658,14 @@ class SimulationController:
                 for metric in prod:
                     grads_per_eval = []
                     for eval,_ in metric:
-                        _grads = torch.autograd.grad(
-                            eval,
-                            model_params,
-                            retain_graph=True,
-                            create_graph=self.requires_higher_order_derivatives,
-                            allow_unused=True
-                        )
+                        if eval.requires_grad:
+                            _grads = torch.autograd.grad(
+                                eval, model_params, retain_graph=True,
+                                create_graph=self.requires_higher_order_derivatives,
+                                allow_unused=True,
+                            )
+                        else:
+                            _grads = (None,) * len(model_params)
                         grads_per_eval.append(_grads)
                     grads_per_metric.append(grads_per_eval)
                 grads.append(grads_per_metric)
@@ -641,12 +680,12 @@ class SimulationController:
                         for eval_grads in metric_grads:
                             higher_grads_per_eval = []
                             for grad in eval_grads:
-                                _higher_grads = torch.autograd.grad(
-                                    grad,
-                                    model_params,
-                                    retain_graph=True,
-                                    allow_unused=True
-                                )
+                                if grad is not None and grad.requires_grad:
+                                    _higher_grads = torch.autograd.grad(
+                                        grad, model_params, retain_graph=True, allow_unused=True,
+                                    )
+                                else:
+                                    _higher_grads = (None,) * len(model_params)
                                 higher_grads_per_eval.append(_higher_grads)
                             evaluation_grads.append(higher_grads_per_eval)
                         higher_grads_per_metric.append(evaluation_grads)
@@ -665,8 +704,16 @@ class SimulationController:
             model_param_names=model_param_names,
         )
 
+    capture_graph_diagnostics = False
+
+    def _observe_graph_result(self, program, context):
+        """Optional diagnostics hook; by default no run values are retained."""
+
     def run_simulation(self) -> SimulationResults:
         """Perform entire simulation to simulate metric outputs."""
+        if self.uses_graph:
+            from graph.program import run_graph
+            return run_graph(self)
         t0 = time.perf_counter()
         # A product may be reused by controllers with different derivative orders.
         for product in self.products:

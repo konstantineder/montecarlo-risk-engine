@@ -14,6 +14,9 @@ class CVAMetric(Metric):
         self.survival_prob_requests: dict[tuple[int, str], AtomicRequest] = {}
         self.cond_survival_prob_requests: dict[tuple[int, str], AtomicRequest] = {}
         
+    def applies_to(self, netting_set):
+        return netting_set.counterparty_id is None or netting_set.counterparty_id == self.counterparty_id
+
     def get_counterparty_ids(self) -> list[str] | None:
         return [self.counterparty_id]
 

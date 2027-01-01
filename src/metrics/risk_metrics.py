@@ -1,14 +1,8 @@
 from common.packages import *
 
-from metrics.metric import Metric, MetricType
-from enum import Enum
+from metrics.metric import Metric, MetricType, PathwisePrimitive
 import numpy as np
 import torch
-
-
-class PathwisePrimitive(Enum):
-    DISCOUNTED_CASHFLOWS = "discounted_cashflows"
-    EXPOSURE_PROFILES = "exposure_profiles"
 
 
 class RiskMetrics:
@@ -23,13 +17,10 @@ class RiskMetrics:
         
         self.any_pv = any(m.metric_type == MetricType.PV for m in metrics)
         self.any_xva = any(m.metric_type == MetricType.CVA for m in metrics)
-        self.any_exposure = any(m.metric_type != MetricType.PV for m in metrics)
-        required_primitives: list[PathwisePrimitive] = []
-        if self.any_pv:
-            required_primitives.append(PathwisePrimitive.DISCOUNTED_CASHFLOWS)
-        if self.any_exposure:
-            required_primitives.append(PathwisePrimitive.EXPOSURE_PROFILES)
-        self._required_primitives = frozenset(required_primitives)
+        self._required_primitives = frozenset(
+            primitive for metric in metrics for primitive in metric.get_requirements()
+        )
+        self.any_exposure = self.requires_exposure_profiles()
         if self.any_exposure:
             assert len(exposure_timeline) > 0, \
                 "For exposure simulation at least one exposure time point needs to be provided."

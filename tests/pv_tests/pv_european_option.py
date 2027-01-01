@@ -13,7 +13,7 @@ from metrics.pv_metric import PVMetric, Metric
 from metrics.risk_metrics import RiskMetrics
 from products.european_option import EuropeanOption, OptionType
 from products.equity import Equity
-from common.enums import SimulationScheme
+from common.enums import ExecutionMode, SimulationScheme, ValuationMode
 
 
 if __name__ == "__main__":
@@ -59,6 +59,9 @@ if __name__ == "__main__":
                 num_paths_presim=0,
                 num_steps=steps,
                 simulation_scheme=SimulationScheme.ANALYTICAL,
+                execution_mode=ExecutionMode.GRAPH,
+                enable_graph_cse=True,
+                valuation_mode=ValuationMode.MONTE_CARLO,
                 differentiate=True,
             )
 

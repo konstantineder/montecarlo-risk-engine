@@ -2,6 +2,7 @@ from products.product import *
 from request_interface.request_interface import AtomicRequestType, AtomicRequest
 from collections import defaultdict
 from typing import Tuple
+from products.valuation_kernels import basket_average, geometric_basket_price
 
 class BasketOptionType(Enum):
     ARITHMETIC=0
@@ -13,6 +14,8 @@ class BasketOption(Product):
     Provides both arithmetic and geometric payoff at maturity
     using constum defined weights for assets in basket
     """
+    graph_supported = True
+
     def __init__(
         self,
         maturity               : float,
@@ -53,21 +56,9 @@ class BasketOption(Product):
             return self.compute_payoff(spots,self.basket_option_type)
 
     def compute_payoff(self, spots, basket_option_type):
-            # spots: shape [num_paths, num_assets]
-            zero = torch.tensor(0.0, dtype=FLOAT, device=device)
-            weights = self.weights
-
-            if basket_option_type == BasketOptionType.ARITHMETIC:
-                basket = (spots * weights).sum(dim=1)  # weighted arithmetic mean
-            else:  # GEOMETRIC
-                log_spots = torch.log(spots + 1e-10)  # prevent log(0)
-                log_basket = (log_spots * weights).sum(dim=1)
-                basket = torch.exp(log_basket)
-
-            if self.option_type == OptionType.CALL:
-                return torch.maximum(basket - self.strike, zero)
-            else:
-                return torch.maximum(self.strike - basket, zero)
+        basket = basket_average(spots, self.weights, basket_option_type == BasketOptionType.GEOMETRIC)
+        zero = torch.tensor(0.0, dtype=FLOAT, device=device)
+        return torch.maximum(basket - self.strike if self.option_type == OptionType.CALL else self.strike - basket, zero)
 
     def payoff_variation_reduction(self, spots, model):
         payoff_classical=self.compute_payoff(spots,self.basket_option_type)
@@ -91,6 +82,31 @@ class BasketOption(Product):
         result = torch.stack(spots, dim=1)
         return result
 
+    def build_payoff_graph(self, builder, trade_index, phase, values):
+        from graph.core import Phase
+        from graph.nodes import AddNode, BasketAverageNode, GeometricBasketValueNode, SubtractNode, VanillaPayoffNode
+        weights, strike = builder.tensor(self.weights), builder.tensor(self.strike)
+
+        def payoff(geometric):
+            average = builder.register(BasketAverageNode(phase, (values, weights), geometric))
+            return builder.register(VanillaPayoffNode(phase, (average, strike), self.option_type))
+
+        classical = payoff(self.basket_option_type == BasketOptionType.GEOMETRIC)
+        if not self.use_variation_reduction:
+            return classical
+        reduction = payoff(True)
+        correction = builder.register(GeometricBasketValueNode(
+            Phase.STATIC, (builder.tensor(self.maturity), strike, weights), self.option_type,
+        ))
+        difference = builder.register(SubtractNode(phase, (classical, reduction)))
+        return builder.register(AddNode(phase, (difference, correction)))
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_terminal_event(
+            trade_index, phase, state, [self.spot_requests[(0, asset)] for asset in self.asset_ids],
+            self.numeraire_requests[0], stack=True
+        )
+
     def compute_normalized_cashflows(self, time_idx, model, resolved_requests, regression_RegressionFunction=None, state=None):
         spots = torch.stack(
             [resolved_requests[0][self.spot_requests[(0, asset_id)].handle] for asset_id in self.asset_ids],
@@ -101,42 +117,4 @@ class BasketOption(Product):
         return state, normalized.unsqueeze(1)
 
     def compute_pv_analytically(self, model):
-        # Assumes geometric basket under Black-Scholes
-
-        S = model.get_spot()                  
-        r = model.get_rate()                 
-        sigmas=model.get_volatility()
-        T = self.maturity        
-        K = self.strike          
-        n = len(S)
-        w=self.weights
-        
-        # Geometric mean of initial prices
-        log_S = torch.log(S)
-        log_S_bar = log_S.mean()
-        F_S_bar = torch.exp(log_S_bar)
-
-        # Compute covariance Covariance matrix
-        cov_matrix = model._get_covariance_matrix(T)  
-
-        # Compute basket variance
-        basket_variance = torch.dot(w, torch.mv(cov_matrix, w))
-        sigma = torch.sqrt(basket_variance)       # Effective basket volatility
-
-        sum_sigma_squared = torch.sum(sigmas ** 2)
-        F = F_S_bar * torch.exp((r - 0.5 * sum_sigma_squared / n + 0.5 * sigma**2) * T)
-
-        sigma_sqrt_T = sigma * torch.sqrt(T)
-        d1 = (torch.log(F / K) + 0.5 * sigma**2 * T) / sigma_sqrt_T
-        d2 = d1 - sigma_sqrt_T
-
-        norm = torch.distributions.Normal(0.0, 1.0)
-
-        if self.option_type == OptionType.CALL:
-            pv = torch.exp(-r * T) * (F * norm.cdf(d1) - K * norm.cdf(d2))
-        else:
-            pv = torch.exp(-r * T) * (K * norm.cdf(-d2) - F * norm.cdf(-d1))
-
-        return pv
-     
-    
+        return geometric_basket_price(model, self.maturity, self.strike, self.weights, self.option_type)

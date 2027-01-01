@@ -1,0 +1,1892 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "heston_pv",
+    "suite": "compact",
+    "category": "pv",
+    "axes": {
+      "spot": [
+        90.0,
+        115.0
+      ],
+      "maturity": [
+        0.5,
+        1.0
+      ],
+      "scheme": [
+        "EULER",
+        "QE"
+      ]
+    },
+    "points": [
+      {
+        "coordinates": {
+          "spot": 90.0,
+          "maturity": 0.5,
+          "scheme": "EULER"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 90.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 0.5,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "EULER",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 90.0,
+          "maturity": 0.5,
+          "scheme": "QE"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 90.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 0.5,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "QE",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 90.0,
+          "maturity": 1.0,
+          "scheme": "EULER"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 90.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "EULER",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 90.0,
+          "maturity": 1.0,
+          "scheme": "QE"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 90.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "QE",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "maturity": 0.5,
+          "scheme": "EULER"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 0.5,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "EULER",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "maturity": 0.5,
+          "scheme": "QE"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 0.5,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "QE",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "maturity": 1.0,
+          "scheme": "EULER"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "EULER",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      },
+      {
+        "coordinates": {
+          "spot": 115.0,
+          "maturity": 1.0,
+          "scheme": "QE"
+        },
+        "model": {
+          "type": "HestonModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 115.0,
+            "rate": 0.03,
+            "sigma": 0.3,
+            "rho": -0.65,
+            "kappa": 1.5,
+            "theta": 0.04,
+            "v0": 0.04,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 0,
+          "num_steps": 8,
+          "scheme": "QE",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      }
+    ]
+  },
+  "axis_order": [
+    "spot",
+    "maturity",
+    "scheme"
+  ],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "92ad97e6c90b2e60fdf4ef185b25c7160f0528836607f69a4e12833acdf1e2fc"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c3beff1304e12236f729927ef8bece633a1943c28f491680c1d0c01ceff0038d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "016e3dc553f84e1351ee6375b976d47ef49fbe645d4978409cfc91abf2cc4d4f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "d12066899903e1d2f289d3622dae3ede0bb3ecd2bbf6a6fa94f27902adad0bcb"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ee3447aac2ad4db418d2ea3eafd06bc2192c59bd1fc8344106ce1212b6b8c6a5"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0002540419955039397,
+        "valuation_seconds": 0.0025903330024448223,
+        "total_seconds": 0.002844374997948762
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "9769fa168036edaafb848597c72db17fde701e415eebf0717113f975a74a6a87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "4cd096722cd106166bd51e51ae095a04c85df0586980dbbb9bff146cfdc178d5"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ea185b901aa1b6365d19a204b10f61c69bb26174d5cf6cc2cd50fbf1578ece40"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c9fda2f590bdb76c9ce69af024c04cd2808e87f8a1e281e524aa48ba5aedaf53"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "6e7fc4f4cc73e482db6481f0173061f1dc214014596be11a567e57eee5001c11"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "87485b26b21dd66575dc2ad0823ef876842c2a148af240e682a8714acc7ed75b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5beaf012194b57cb3f789fd4e1651668724d86e52fe1fdef8d90ad5b8e7a120c"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a5347ccdc3402462dfe4a2a2b57017f44d4a830a1a2fc7fc50d738991957b6c9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c0532c8d097171651d8def939d79efb3c0422905e0be876cbe2ddb7a04d881e0"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "127c3945bd1b3434aed5069e070101cddb9339d8150078578b0638baab7c814a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5e9925d19cd04a5bb716b730a172c1164fda34ab69229176f1f155cbbaadab87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "7a483091ae713149229040bc8fc9b6a8f1523278ce1b3ce21e02843eabee3a0d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "7e7b0977495106f2cc1f47dc42755d05013203b86868fe23efc671d9620758a1"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/rho/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 8.166699990397319e-05,
+        "valuation_seconds": 0.004840875000809319,
+        "total_seconds": 0.0049225420007132925
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "92ad97e6c90b2e60fdf4ef185b25c7160f0528836607f69a4e12833acdf1e2fc"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c3beff1304e12236f729927ef8bece633a1943c28f491680c1d0c01ceff0038d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "016e3dc553f84e1351ee6375b976d47ef49fbe645d4978409cfc91abf2cc4d4f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "d12066899903e1d2f289d3622dae3ede0bb3ecd2bbf6a6fa94f27902adad0bcb"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ee3447aac2ad4db418d2ea3eafd06bc2192c59bd1fc8344106ce1212b6b8c6a5"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 7.862500206101686e-05,
+        "valuation_seconds": 0.0012045830007991754,
+        "total_seconds": 0.0012832080028601922
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "9769fa168036edaafb848597c72db17fde701e415eebf0717113f975a74a6a87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "4cd096722cd106166bd51e51ae095a04c85df0586980dbbb9bff146cfdc178d5"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ea185b901aa1b6365d19a204b10f61c69bb26174d5cf6cc2cd50fbf1578ece40"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c9fda2f590bdb76c9ce69af024c04cd2808e87f8a1e281e524aa48ba5aedaf53"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "6e7fc4f4cc73e482db6481f0173061f1dc214014596be11a567e57eee5001c11"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "87485b26b21dd66575dc2ad0823ef876842c2a148af240e682a8714acc7ed75b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5beaf012194b57cb3f789fd4e1651668724d86e52fe1fdef8d90ad5b8e7a120c"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a5347ccdc3402462dfe4a2a2b57017f44d4a830a1a2fc7fc50d738991957b6c9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c0532c8d097171651d8def939d79efb3c0422905e0be876cbe2ddb7a04d881e0"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "127c3945bd1b3434aed5069e070101cddb9339d8150078578b0638baab7c814a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5e9925d19cd04a5bb716b730a172c1164fda34ab69229176f1f155cbbaadab87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "7a483091ae713149229040bc8fc9b6a8f1523278ce1b3ce21e02843eabee3a0d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "7e7b0977495106f2cc1f47dc42755d05013203b86868fe23efc671d9620758a1"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/rho/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 6.937499711057171e-05,
+        "valuation_seconds": 0.003852625006402377,
+        "total_seconds": 0.003922000003512949
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "92ad97e6c90b2e60fdf4ef185b25c7160f0528836607f69a4e12833acdf1e2fc"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c3beff1304e12236f729927ef8bece633a1943c28f491680c1d0c01ceff0038d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "016e3dc553f84e1351ee6375b976d47ef49fbe645d4978409cfc91abf2cc4d4f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "d12066899903e1d2f289d3622dae3ede0bb3ecd2bbf6a6fa94f27902adad0bcb"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ee3447aac2ad4db418d2ea3eafd06bc2192c59bd1fc8344106ce1212b6b8c6a5"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.7749995903577656e-05,
+        "valuation_seconds": 0.001106374998926185,
+        "total_seconds": 0.0011641249948297627
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "9769fa168036edaafb848597c72db17fde701e415eebf0717113f975a74a6a87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "4cd096722cd106166bd51e51ae095a04c85df0586980dbbb9bff146cfdc178d5"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ea185b901aa1b6365d19a204b10f61c69bb26174d5cf6cc2cd50fbf1578ece40"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c9fda2f590bdb76c9ce69af024c04cd2808e87f8a1e281e524aa48ba5aedaf53"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "6e7fc4f4cc73e482db6481f0173061f1dc214014596be11a567e57eee5001c11"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "87485b26b21dd66575dc2ad0823ef876842c2a148af240e682a8714acc7ed75b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5beaf012194b57cb3f789fd4e1651668724d86e52fe1fdef8d90ad5b8e7a120c"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a5347ccdc3402462dfe4a2a2b57017f44d4a830a1a2fc7fc50d738991957b6c9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c0532c8d097171651d8def939d79efb3c0422905e0be876cbe2ddb7a04d881e0"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "127c3945bd1b3434aed5069e070101cddb9339d8150078578b0638baab7c814a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5e9925d19cd04a5bb716b730a172c1164fda34ab69229176f1f155cbbaadab87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "7a483091ae713149229040bc8fc9b6a8f1523278ce1b3ce21e02843eabee3a0d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "7e7b0977495106f2cc1f47dc42755d05013203b86868fe23efc671d9620758a1"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/rho/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.766600224887952e-05,
+        "valuation_seconds": 0.004371125003672205,
+        "total_seconds": 0.0044287910059210844
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "92ad97e6c90b2e60fdf4ef185b25c7160f0528836607f69a4e12833acdf1e2fc"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c3beff1304e12236f729927ef8bece633a1943c28f491680c1d0c01ceff0038d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "016e3dc553f84e1351ee6375b976d47ef49fbe645d4978409cfc91abf2cc4d4f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "d12066899903e1d2f289d3622dae3ede0bb3ecd2bbf6a6fa94f27902adad0bcb"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ee3447aac2ad4db418d2ea3eafd06bc2192c59bd1fc8344106ce1212b6b8c6a5"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.00011083300341852009,
+        "valuation_seconds": 0.0015488329954678193,
+        "total_seconds": 0.0016596659988863394
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate",
+          "rho",
+          "kappa",
+          "theta",
+          "initial_variance"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "9769fa168036edaafb848597c72db17fde701e415eebf0717113f975a74a6a87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "4cd096722cd106166bd51e51ae095a04c85df0586980dbbb9bff146cfdc178d5"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ea185b901aa1b6365d19a204b10f61c69bb26174d5cf6cc2cd50fbf1578ece40"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c9fda2f590bdb76c9ce69af024c04cd2808e87f8a1e281e524aa48ba5aedaf53"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "6e7fc4f4cc73e482db6481f0173061f1dc214014596be11a567e57eee5001c11"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "87485b26b21dd66575dc2ad0823ef876842c2a148af240e682a8714acc7ed75b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5beaf012194b57cb3f789fd4e1651668724d86e52fe1fdef8d90ad5b8e7a120c"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a5347ccdc3402462dfe4a2a2b57017f44d4a830a1a2fc7fc50d738991957b6c9"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "c0532c8d097171651d8def939d79efb3c0422905e0be876cbe2ddb7a04d881e0"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "127c3945bd1b3434aed5069e070101cddb9339d8150078578b0638baab7c814a"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "5e9925d19cd04a5bb716b730a172c1164fda34ab69229176f1f155cbbaadab87"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "7a483091ae713149229040bc8fc9b6a8f1523278ce1b3ce21e02843eabee3a0d"
+        },
+        {
+          "operation": "rand_like",
+          "shape": [
+            512,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "7e7b0977495106f2cc1f47dc42755d05013203b86868fe23efc671d9620758a1"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/initial_variance/available",
+        "results/0/0/gradient/0/initial_variance/value",
+        "results/0/0/gradient/0/kappa/available",
+        "results/0/0/gradient/0/kappa/value",
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/rho/available",
+        "results/0/0/gradient/0/rho/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/theta/available",
+        "results/0/0/gradient/0/theta/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 5.379200592869893e-05,
+        "valuation_seconds": 0.0037534999937633984,
+        "total_seconds": 0.0038072919996920973
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "f33a4f0f65dc06e00e6e0d4b938cef2e9bb1497f836f62b24ca477ad85df2124"
+}

@@ -13,6 +13,11 @@ class MetricType(Enum):
     EEPE = "Effective Expected Positive Exposure"
     CVA = "Credit Valuation Adjustment"
 
+class PathwisePrimitive(Enum):
+    DISCOUNTED_CASHFLOWS = "discounted_cashflows"
+    EXPOSURE_PROFILES = "exposure_profiles"
+
+
 class Metric:
     """Base metric class to be overwritten by all spectific metric implementations."""
     class EvaluationType(Enum):
@@ -23,6 +28,24 @@ class Metric:
         self.metric_type=metric_type
         self.evaluation_type=evaluation_type
         
+    def get_requirements(self) -> frozenset[PathwisePrimitive]:
+        return frozenset({PathwisePrimitive.EXPOSURE_PROFILES})
+
+    def applies_to(self, netting_set) -> bool:
+        return True
+
+    def build_graph(self, builder, metric_index, netting_set_index, inputs):
+        return builder.build_metric(metric_index, netting_set_index, inputs)
+
+    def evaluate_graph(self, *, cfs, exposures, analytical_value, has_pathwise_pv,
+                       resolved_requests, netting_set, model):
+        # Instrument valuation has already been selected by the controller.
+        # The metric reduces the resulting pathwise primitive.
+        return self.evaluate_numerically(
+            cfs=cfs, exposures=list(exposures), resolved_requests=resolved_requests,
+            netting_set=netting_set, model=model,
+        )
+
     def _compute_mc_mean_and_error(self, values: torch.Tensor):
         """
         values: tensor [num_paths]

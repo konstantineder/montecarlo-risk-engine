@@ -13,6 +13,8 @@ class InterestRateSwap(Product):
     """
     Plain Vanilla Interest Rate Swap
     """
+    graph_supported = True
+
     def __init__(
         self, 
         startdate   : float, # Startdate of the contract
@@ -126,6 +128,32 @@ class InterestRateSwap(Product):
             )
         return UnderlyingRequest(swap)
             
+    def build_underlying_graph(self, builder, phase):
+        from graph.nodes import SubtractNode
+        if type(self) is not InterestRateSwap or "get_value" in vars(self):
+            return None
+        fixed = self.fixed_leg.build_underlying_graph(builder, phase)
+        floating = self.floating_leg.build_underlying_graph(builder, phase)
+        if fixed is None or floating is None:
+            return None
+        dependencies = (floating, fixed) if self.irs_type == IRSType.PAYER else (fixed, floating)
+        return builder.register(SubtractNode(phase, dependencies))
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        from graph.nodes import EventResultNode, SubtractNode, ZeroNode
+        time = self.modeling_timeline[event_index]
+
+        def leg_value(leg):
+            matches = (leg.modeling_timeline == time).nonzero(as_tuple=True)[0]
+            if len(matches):
+                return leg.build_cashflow_graph(builder, phase, int(matches[0]))
+            return builder.register(ZeroNode(phase, shape=(1,)))
+
+        fixed, floating = leg_value(self.fixed_leg), leg_value(self.floating_leg)
+        dependencies = (floating, fixed) if self.irs_type == IRSType.PAYER else (fixed, floating)
+        cashflow = builder.register(SubtractNode(phase, dependencies))
+        return builder.register(EventResultNode(phase, (state, cashflow)))
+
     def get_value(self, resolved_atomic_requests):
         """
         Present value of floating - fixed leg, discounted
@@ -139,6 +167,16 @@ class InterestRateSwap(Product):
 
         return  total_value
 
+    def get_graph_event_requests(self, event_index):
+        time = self.modeling_timeline[event_index]
+        handles = []
+        for leg in (self.fixed_leg, self.floating_leg):
+            if time in leg.modeling_timeline:
+                index = (leg.modeling_timeline == time).nonzero(as_tuple=True)[0].item()
+                atomic, _ = leg.get_graph_event_requests(index)
+                handles.extend(atomic)
+        return handles, []
+
     def compute_normalized_cashflows(
             self,
             time_idx: int,
@@ -148,7 +186,10 @@ class InterestRateSwap(Product):
             state: Optional[torch.Tensor] = None
         ) -> tuple[Optional[torch.Tensor], torch.Tensor]:
         
-        total_value = torch.zeros_like(resolved_requests[0][0], dtype=FLOAT, device=device).unsqueeze(1)
+        if state is not None:
+            total_value = torch.zeros((state.shape[0], 1), dtype=FLOAT, device=device)
+        else:
+            total_value = torch.zeros_like(resolved_requests[0][0], dtype=FLOAT, device=device).unsqueeze(1)
 
         time = self.modeling_timeline[time_idx]
 

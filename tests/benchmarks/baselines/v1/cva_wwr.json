@@ -1,0 +1,1344 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "cva_wwr",
+    "suite": "compact",
+    "category": "cva",
+    "axes": {
+      "correlation": [
+        0.0,
+        0.4
+      ]
+    },
+    "points": [
+      {
+        "coordinates": {
+          "correlation": 0.0
+        },
+        "model": {
+          "type": "ModelConfig",
+          "kwargs": {
+            "models": [
+              {
+                "type": "VasicekModel",
+                "kwargs": {
+                  "calibration_date": 0.0,
+                  "rate": 0.03,
+                  "mean": 0.04,
+                  "mean_reversion_speed": 1.2,
+                  "volatility": 0.02,
+                  "asset_id": "rate"
+                }
+              },
+              {
+                "type": "CIRPPModel",
+                "kwargs": {
+                  "calibration_date": 0.0,
+                  "asset_id": "credit",
+                  "y0": 0.005,
+                  "kappa": 0.5,
+                  "theta": 0.02,
+                  "volatility": 0.08,
+                  "hazard_rates": {
+                    "0.5": 0.015,
+                    "1.0": 0.02,
+                    "2.0": 0.025
+                  }
+                }
+              }
+            ],
+            "inter_asset_correlation_matrix": [
+              [
+                [
+                  0.0
+                ]
+              ]
+            ]
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "collateralized",
+              "products": [
+                {
+                  "type": "Bond",
+                  "kwargs": {
+                    "startdate": 0.0,
+                    "maturity": 1.0,
+                    "notional": 1.0,
+                    "tenor": 0.5,
+                    "pays_notional": true,
+                    "fixed_rate": 0.025,
+                    "asset_id": "rate"
+                  }
+                },
+                {
+                  "type": "InterestRateSwap",
+                  "kwargs": {
+                    "startdate": 0.0,
+                    "enddate": 1.0,
+                    "notional": 1.0,
+                    "fixed_rate": 0.025,
+                    "tenor_fixed": 0.5,
+                    "tenor_float": 0.5,
+                    "irs_type": {
+                      "enum": "IRSType",
+                      "value": "PAYER"
+                    },
+                    "asset_id": "rate"
+                  }
+                }
+              ],
+              "threshold": 0.003,
+              "margin_period_of_risk": 0.1,
+              "counterparty_id": "credit"
+            }
+          },
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "uncollateralized",
+              "products": [
+                {
+                  "type": "InterestRateSwap",
+                  "kwargs": {
+                    "startdate": 0.0,
+                    "enddate": 1.0,
+                    "notional": 1.0,
+                    "fixed_rate": 0.035,
+                    "tenor_fixed": 0.5,
+                    "tenor_float": 0.5,
+                    "irs_type": {
+                      "enum": "IRSType",
+                      "value": "RECEIVER"
+                    },
+                    "asset_id": "rate"
+                  }
+                }
+              ],
+              "counterparty_id": "credit"
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "CVAMetric",
+            "kwargs": {
+              "counterparty_id": "credit",
+              "recovery_rate": 0.4
+            }
+          }
+        ],
+        "exposure_timeline": [
+          0.0,
+          0.15,
+          0.35,
+          0.5,
+          0.75,
+          1.0
+        ],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 768,
+          "num_steps": 2,
+          "scheme": "EULER",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": true
+      },
+      {
+        "coordinates": {
+          "correlation": 0.4
+        },
+        "model": {
+          "type": "ModelConfig",
+          "kwargs": {
+            "models": [
+              {
+                "type": "VasicekModel",
+                "kwargs": {
+                  "calibration_date": 0.0,
+                  "rate": 0.03,
+                  "mean": 0.04,
+                  "mean_reversion_speed": 1.2,
+                  "volatility": 0.02,
+                  "asset_id": "rate"
+                }
+              },
+              {
+                "type": "CIRPPModel",
+                "kwargs": {
+                  "calibration_date": 0.0,
+                  "asset_id": "credit",
+                  "y0": 0.005,
+                  "kappa": 0.5,
+                  "theta": 0.02,
+                  "volatility": 0.08,
+                  "hazard_rates": {
+                    "0.5": 0.015,
+                    "1.0": 0.02,
+                    "2.0": 0.025
+                  }
+                }
+              }
+            ],
+            "inter_asset_correlation_matrix": [
+              [
+                [
+                  0.4
+                ]
+              ]
+            ]
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "collateralized",
+              "products": [
+                {
+                  "type": "Bond",
+                  "kwargs": {
+                    "startdate": 0.0,
+                    "maturity": 1.0,
+                    "notional": 1.0,
+                    "tenor": 0.5,
+                    "pays_notional": true,
+                    "fixed_rate": 0.025,
+                    "asset_id": "rate"
+                  }
+                },
+                {
+                  "type": "InterestRateSwap",
+                  "kwargs": {
+                    "startdate": 0.0,
+                    "enddate": 1.0,
+                    "notional": 1.0,
+                    "fixed_rate": 0.025,
+                    "tenor_fixed": 0.5,
+                    "tenor_float": 0.5,
+                    "irs_type": {
+                      "enum": "IRSType",
+                      "value": "PAYER"
+                    },
+                    "asset_id": "rate"
+                  }
+                }
+              ],
+              "threshold": 0.003,
+              "margin_period_of_risk": 0.1,
+              "counterparty_id": "credit"
+            }
+          },
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "uncollateralized",
+              "products": [
+                {
+                  "type": "InterestRateSwap",
+                  "kwargs": {
+                    "startdate": 0.0,
+                    "enddate": 1.0,
+                    "notional": 1.0,
+                    "fixed_rate": 0.035,
+                    "tenor_fixed": 0.5,
+                    "tenor_float": 0.5,
+                    "irs_type": {
+                      "enum": "IRSType",
+                      "value": "RECEIVER"
+                    },
+                    "asset_id": "rate"
+                  }
+                }
+              ],
+              "counterparty_id": "credit"
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "CVAMetric",
+            "kwargs": {
+              "counterparty_id": "credit",
+              "recovery_rate": 0.4
+            }
+          }
+        ],
+        "exposure_timeline": [
+          0.0,
+          0.15,
+          0.35,
+          0.5,
+          0.75,
+          1.0
+        ],
+        "simulation": {
+          "num_paths_mainsim": 512,
+          "num_paths_presim": 768,
+          "num_steps": 2,
+          "scheme": "EULER",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": true
+      }
+    ]
+  },
+  "axis_order": [
+    "correlation"
+  ],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "collateralized",
+          "uncollateralized"
+        ],
+        "metrics": [
+          "pv",
+          "cva[credit]"
+        ],
+        "model_parameters": [
+          "rate.rate",
+          "rate.volatility",
+          "rate.mean",
+          "rate.mean_reversion_speed",
+          "credit.kappa",
+          "credit.theta",
+          "credit.sigma",
+          "credit.y0"
+        ],
+        "uses_pre_simulation": true,
+        "analytical_exposure_by_trade": [
+          false,
+          false,
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false,
+          false,
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "abfe9651da999ac96430d9d70da0b5d6f0b56df5bd3e305ae238568b9b2355d3"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "cdb18e19af0731bf197d110df072afbb56879e6b8d75d2ce49b40256f2c98e1e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "8c4c7caea97d657796c1eda1bf9b7906345f6d9b0e7428a153f940598f6d161e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "68965504923424fc2064edfc4329f974b2f9ea3f982d141600ad2c7baa7124e1"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "fb1b2f97d6f7bb1b2551fb14b6eb4f45028b535f781d7e51e2ef6b8af098c564"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "9371d8f62c89d9e4a042448a0a00c9411254db8e5f76d57de6e03989a05101ca"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "83321b3eaf9a204d6d25924c5a7361bbe68c48f911944be5c0d18f35f40f7b8e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "2cd7c06a303025e6607afb79279ba9c76326af01a3cdb0773457244ae7bfd0ec"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "513319108aebcb292628961f5f084150a6b1df88b660a17f1a2cee39d4b83ec0"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ec2316d8277092b1e70e868eadebddc3900ecaf4d9ffc7ec8624ba5c89aab1b6"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "9d79cac1f0677c802f5694fd1ff610aaef0a067742bf73ae247740d9c2ea33ab"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3383751281b845b0e1e45b4a7a4a4a2332a54b4121e9793cf295223c85756303"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "35347013891c2caa61ffb9ccd9644143fc51cc79d84670772b18437e55da313b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "934f1d1f343ba352f6e02b7edb4a2ebe179e95ef11d09b6ec11f2df7a8ba5361"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "de1f3ce3856ef609ff9825644ca4754e7e3ade8f302ad672e360b2e7a62fc0ff"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "2a0fca9a5884f6a08d6a554d8b47d45dbf02a506c9abe68a73c972e1c5a11b9f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "baaefbe4400daf37daceb41ec7d4e9f967d86f57c734e50f974415ecaefb8409"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "177b8c19b6000c471748c81f05af6299469de9e25a285b14fd0445a64c97638b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "b09f42ddc518e8f190177d7d2b6632a1dcd9ae0aea39946e09700575f58bc555"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "f04094e6c66c7702467194810ff85e93894c6a8def0c4e94a4102813fc3d21e8"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "92ad97e6c90b2e60fdf4ef185b25c7160f0528836607f69a4e12833acdf1e2fc"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c3beff1304e12236f729927ef8bece633a1943c28f491680c1d0c01ceff0038d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "016e3dc553f84e1351ee6375b976d47ef49fbe645d4978409cfc91abf2cc4d4f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "d12066899903e1d2f289d3622dae3ede0bb3ecd2bbf6a6fa94f27902adad0bcb"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ee3447aac2ad4db418d2ea3eafd06bc2192c59bd1fc8344106ce1212b6b8c6a5"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "143f480f7f64e0b7184b82f4c6eb4408c51b1e6341827bc5c9ebd8eefc9cf7a7"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "127c3945bd1b3434aed5069e070101cddb9339d8150078578b0638baab7c814a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "b76ee01881ab9b32b13419b704318718e1026e6dad77ef071a88553de79f60b2"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "50985f3a1304f17a74da7722cd8e64abfe73f2992784b8e00cd56e57f2511a0e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "7c591a64a304a49fe29a87c4660ac2efdac2e57c8764e5805f83cf3325a22392"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5afb6762506ffca7ce0661d46372e38bfc62d84a6984ae901899f385bb943577"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "9797ea1573d082642fa955ac589e7ea43498dca2bba21547c8512c05be242376"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "e0b8c8ad26b99ff398fc1a0adb45fa7073c11344d68c37446a017eae0d047658"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c458fcf851e74aea2b5fed902857fb37e7ed1e0204f3aec4948d6f7e7c441838"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "93c9bde41f09645ad91c3f33ce009d03eea0443bef1d31dfcbc413d4ec524b0b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "253c1abc7902357f6fada94fb7c95a7ec8ba00e1ddf26cd45b9e3c69ed9a49bf"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "4d02ebcd9d9219d31e7d9c92dddfb1ccb20b150117e08223a2ba4ee1d8a1d630"
+        }
+      ],
+      "array_keys": [
+        "diagnostics/internal_exposure_timeline",
+        "diagnostics/netting_set_0/netted_discounted_cashflows",
+        "diagnostics/netting_set_0/netted_exposure_profiles",
+        "diagnostics/netting_set_0/unsecured_exposures",
+        "diagnostics/netting_set_1/netted_discounted_cashflows",
+        "diagnostics/netting_set_1/netted_exposure_profiles",
+        "diagnostics/netting_set_1/unsecured_exposures",
+        "diagnostics/reporting_exposure_timeline",
+        "diagnostics/simulation_timeline",
+        "diagnostics/trade_0/discounted_cashflows",
+        "diagnostics/trade_0/event_0/cashflows",
+        "diagnostics/trade_0/event_0/state",
+        "diagnostics/trade_0/event_1/cashflows",
+        "diagnostics/trade_0/event_1/state",
+        "diagnostics/trade_0/exposure_profiles",
+        "diagnostics/trade_1/discounted_cashflows",
+        "diagnostics/trade_1/event_0/cashflows",
+        "diagnostics/trade_1/event_0/state",
+        "diagnostics/trade_1/event_1/cashflows",
+        "diagnostics/trade_1/event_1/state",
+        "diagnostics/trade_1/exposure_profiles",
+        "diagnostics/trade_2/discounted_cashflows",
+        "diagnostics/trade_2/event_0/cashflows",
+        "diagnostics/trade_2/event_0/state",
+        "diagnostics/trade_2/event_1/cashflows",
+        "diagnostics/trade_2/event_1/state",
+        "diagnostics/trade_2/exposure_profiles",
+        "results/0/0/gradient/0/credit.kappa/available",
+        "results/0/0/gradient/0/credit.kappa/value",
+        "results/0/0/gradient/0/credit.sigma/available",
+        "results/0/0/gradient/0/credit.sigma/value",
+        "results/0/0/gradient/0/credit.theta/available",
+        "results/0/0/gradient/0/credit.theta/value",
+        "results/0/0/gradient/0/credit.y0/available",
+        "results/0/0/gradient/0/credit.y0/value",
+        "results/0/0/gradient/0/rate.mean/available",
+        "results/0/0/gradient/0/rate.mean/value",
+        "results/0/0/gradient/0/rate.mean_reversion_speed/available",
+        "results/0/0/gradient/0/rate.mean_reversion_speed/value",
+        "results/0/0/gradient/0/rate.rate/available",
+        "results/0/0/gradient/0/rate.rate/value",
+        "results/0/0/gradient/0/rate.volatility/available",
+        "results/0/0/gradient/0/rate.volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value",
+        "results/0/1/gradient/0/credit.kappa/available",
+        "results/0/1/gradient/0/credit.kappa/value",
+        "results/0/1/gradient/0/credit.sigma/available",
+        "results/0/1/gradient/0/credit.sigma/value",
+        "results/0/1/gradient/0/credit.theta/available",
+        "results/0/1/gradient/0/credit.theta/value",
+        "results/0/1/gradient/0/credit.y0/available",
+        "results/0/1/gradient/0/credit.y0/value",
+        "results/0/1/gradient/0/rate.mean/available",
+        "results/0/1/gradient/0/rate.mean/value",
+        "results/0/1/gradient/0/rate.mean_reversion_speed/available",
+        "results/0/1/gradient/0/rate.mean_reversion_speed/value",
+        "results/0/1/gradient/0/rate.rate/available",
+        "results/0/1/gradient/0/rate.rate/value",
+        "results/0/1/gradient/0/rate.volatility/available",
+        "results/0/1/gradient/0/rate.volatility/value",
+        "results/0/1/mc_error",
+        "results/0/1/value",
+        "results/1/0/gradient/0/credit.kappa/available",
+        "results/1/0/gradient/0/credit.kappa/value",
+        "results/1/0/gradient/0/credit.sigma/available",
+        "results/1/0/gradient/0/credit.sigma/value",
+        "results/1/0/gradient/0/credit.theta/available",
+        "results/1/0/gradient/0/credit.theta/value",
+        "results/1/0/gradient/0/credit.y0/available",
+        "results/1/0/gradient/0/credit.y0/value",
+        "results/1/0/gradient/0/rate.mean/available",
+        "results/1/0/gradient/0/rate.mean/value",
+        "results/1/0/gradient/0/rate.mean_reversion_speed/available",
+        "results/1/0/gradient/0/rate.mean_reversion_speed/value",
+        "results/1/0/gradient/0/rate.rate/available",
+        "results/1/0/gradient/0/rate.rate/value",
+        "results/1/0/gradient/0/rate.volatility/available",
+        "results/1/0/gradient/0/rate.volatility/value",
+        "results/1/0/mc_error",
+        "results/1/0/value",
+        "results/1/1/gradient/0/credit.kappa/available",
+        "results/1/1/gradient/0/credit.kappa/value",
+        "results/1/1/gradient/0/credit.sigma/available",
+        "results/1/1/gradient/0/credit.sigma/value",
+        "results/1/1/gradient/0/credit.theta/available",
+        "results/1/1/gradient/0/credit.theta/value",
+        "results/1/1/gradient/0/credit.y0/available",
+        "results/1/1/gradient/0/credit.y0/value",
+        "results/1/1/gradient/0/rate.mean/available",
+        "results/1/1/gradient/0/rate.mean/value",
+        "results/1/1/gradient/0/rate.mean_reversion_speed/available",
+        "results/1/1/gradient/0/rate.mean_reversion_speed/value",
+        "results/1/1/gradient/0/rate.rate/available",
+        "results/1/1/gradient/0/rate.rate/value",
+        "results/1/1/gradient/0/rate.volatility/available",
+        "results/1/1/gradient/0/rate.volatility/value",
+        "results/1/1/mc_error",
+        "results/1/1/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0005490000039571896,
+        "valuation_seconds": 0.05358279099891661,
+        "total_seconds": 0.0541317910028738
+      }
+    },
+    {
+      "labels": {
+        "netting_sets": [
+          "collateralized",
+          "uncollateralized"
+        ],
+        "metrics": [
+          "pv",
+          "cva[credit]"
+        ],
+        "model_parameters": [
+          "rate.rate",
+          "rate.volatility",
+          "rate.mean",
+          "rate.mean_reversion_speed",
+          "credit.kappa",
+          "credit.theta",
+          "credit.sigma",
+          "credit.y0"
+        ],
+        "uses_pre_simulation": true,
+        "analytical_exposure_by_trade": [
+          false,
+          false,
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false,
+          false,
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "abfe9651da999ac96430d9d70da0b5d6f0b56df5bd3e305ae238568b9b2355d3"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "cdb18e19af0731bf197d110df072afbb56879e6b8d75d2ce49b40256f2c98e1e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "8c4c7caea97d657796c1eda1bf9b7906345f6d9b0e7428a153f940598f6d161e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "68965504923424fc2064edfc4329f974b2f9ea3f982d141600ad2c7baa7124e1"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "fb1b2f97d6f7bb1b2551fb14b6eb4f45028b535f781d7e51e2ef6b8af098c564"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "9371d8f62c89d9e4a042448a0a00c9411254db8e5f76d57de6e03989a05101ca"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "83321b3eaf9a204d6d25924c5a7361bbe68c48f911944be5c0d18f35f40f7b8e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "2cd7c06a303025e6607afb79279ba9c76326af01a3cdb0773457244ae7bfd0ec"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "513319108aebcb292628961f5f084150a6b1df88b660a17f1a2cee39d4b83ec0"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ec2316d8277092b1e70e868eadebddc3900ecaf4d9ffc7ec8624ba5c89aab1b6"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "9d79cac1f0677c802f5694fd1ff610aaef0a067742bf73ae247740d9c2ea33ab"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3383751281b845b0e1e45b4a7a4a4a2332a54b4121e9793cf295223c85756303"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "35347013891c2caa61ffb9ccd9644143fc51cc79d84670772b18437e55da313b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "934f1d1f343ba352f6e02b7edb4a2ebe179e95ef11d09b6ec11f2df7a8ba5361"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "de1f3ce3856ef609ff9825644ca4754e7e3ade8f302ad672e360b2e7a62fc0ff"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "2a0fca9a5884f6a08d6a554d8b47d45dbf02a506c9abe68a73c972e1c5a11b9f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "baaefbe4400daf37daceb41ec7d4e9f967d86f57c734e50f974415ecaefb8409"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "177b8c19b6000c471748c81f05af6299469de9e25a285b14fd0445a64c97638b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "b09f42ddc518e8f190177d7d2b6632a1dcd9ae0aea39946e09700575f58bc555"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            768,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "f04094e6c66c7702467194810ff85e93894c6a8def0c4e94a4102813fc3d21e8"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "a12cafc018a245b77379a2f847561bbd1e57867cd2fff0589790182d2c20258a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "92ad97e6c90b2e60fdf4ef185b25c7160f0528836607f69a4e12833acdf1e2fc"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c3beff1304e12236f729927ef8bece633a1943c28f491680c1d0c01ceff0038d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5e791e0ab95944af849c8afb8ebef8e1d46ace9e80864a4b30ffdd6f3074b57d"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "016e3dc553f84e1351ee6375b976d47ef49fbe645d4978409cfc91abf2cc4d4f"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "d12066899903e1d2f289d3622dae3ede0bb3ecd2bbf6a6fa94f27902adad0bcb"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "3f1d26d220b43182b8d38bf68469a56b75e221cc8ad4ac855f0b1abeadc4e8d9"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "ee3447aac2ad4db418d2ea3eafd06bc2192c59bd1fc8344106ce1212b6b8c6a5"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "143f480f7f64e0b7184b82f4c6eb4408c51b1e6341827bc5c9ebd8eefc9cf7a7"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "127c3945bd1b3434aed5069e070101cddb9339d8150078578b0638baab7c814a"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "b76ee01881ab9b32b13419b704318718e1026e6dad77ef071a88553de79f60b2"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "50985f3a1304f17a74da7722cd8e64abfe73f2992784b8e00cd56e57f2511a0e"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "7c591a64a304a49fe29a87c4660ac2efdac2e57c8764e5805f83cf3325a22392"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "5afb6762506ffca7ce0661d46372e38bfc62d84a6984ae901899f385bb943577"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "9797ea1573d082642fa955ac589e7ea43498dca2bba21547c8512c05be242376"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "e0b8c8ad26b99ff398fc1a0adb45fa7073c11344d68c37446a017eae0d047658"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "c458fcf851e74aea2b5fed902857fb37e7ed1e0204f3aec4948d6f7e7c441838"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "93c9bde41f09645ad91c3f33ce009d03eea0443bef1d31dfcbc413d4ec524b0b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "253c1abc7902357f6fada94fb7c95a7ec8ba00e1ddf26cd45b9e3c69ed9a49bf"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            512,
+            2
+          ],
+          "dtype": "torch.float64",
+          "key": "4d02ebcd9d9219d31e7d9c92dddfb1ccb20b150117e08223a2ba4ee1d8a1d630"
+        }
+      ],
+      "array_keys": [
+        "diagnostics/internal_exposure_timeline",
+        "diagnostics/netting_set_0/netted_discounted_cashflows",
+        "diagnostics/netting_set_0/netted_exposure_profiles",
+        "diagnostics/netting_set_0/unsecured_exposures",
+        "diagnostics/netting_set_1/netted_discounted_cashflows",
+        "diagnostics/netting_set_1/netted_exposure_profiles",
+        "diagnostics/netting_set_1/unsecured_exposures",
+        "diagnostics/reporting_exposure_timeline",
+        "diagnostics/simulation_timeline",
+        "diagnostics/trade_0/discounted_cashflows",
+        "diagnostics/trade_0/event_0/cashflows",
+        "diagnostics/trade_0/event_0/state",
+        "diagnostics/trade_0/event_1/cashflows",
+        "diagnostics/trade_0/event_1/state",
+        "diagnostics/trade_0/exposure_profiles",
+        "diagnostics/trade_1/discounted_cashflows",
+        "diagnostics/trade_1/event_0/cashflows",
+        "diagnostics/trade_1/event_0/state",
+        "diagnostics/trade_1/event_1/cashflows",
+        "diagnostics/trade_1/event_1/state",
+        "diagnostics/trade_1/exposure_profiles",
+        "diagnostics/trade_2/discounted_cashflows",
+        "diagnostics/trade_2/event_0/cashflows",
+        "diagnostics/trade_2/event_0/state",
+        "diagnostics/trade_2/event_1/cashflows",
+        "diagnostics/trade_2/event_1/state",
+        "diagnostics/trade_2/exposure_profiles",
+        "results/0/0/gradient/0/credit.kappa/available",
+        "results/0/0/gradient/0/credit.kappa/value",
+        "results/0/0/gradient/0/credit.sigma/available",
+        "results/0/0/gradient/0/credit.sigma/value",
+        "results/0/0/gradient/0/credit.theta/available",
+        "results/0/0/gradient/0/credit.theta/value",
+        "results/0/0/gradient/0/credit.y0/available",
+        "results/0/0/gradient/0/credit.y0/value",
+        "results/0/0/gradient/0/rate.mean/available",
+        "results/0/0/gradient/0/rate.mean/value",
+        "results/0/0/gradient/0/rate.mean_reversion_speed/available",
+        "results/0/0/gradient/0/rate.mean_reversion_speed/value",
+        "results/0/0/gradient/0/rate.rate/available",
+        "results/0/0/gradient/0/rate.rate/value",
+        "results/0/0/gradient/0/rate.volatility/available",
+        "results/0/0/gradient/0/rate.volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value",
+        "results/0/1/gradient/0/credit.kappa/available",
+        "results/0/1/gradient/0/credit.kappa/value",
+        "results/0/1/gradient/0/credit.sigma/available",
+        "results/0/1/gradient/0/credit.sigma/value",
+        "results/0/1/gradient/0/credit.theta/available",
+        "results/0/1/gradient/0/credit.theta/value",
+        "results/0/1/gradient/0/credit.y0/available",
+        "results/0/1/gradient/0/credit.y0/value",
+        "results/0/1/gradient/0/rate.mean/available",
+        "results/0/1/gradient/0/rate.mean/value",
+        "results/0/1/gradient/0/rate.mean_reversion_speed/available",
+        "results/0/1/gradient/0/rate.mean_reversion_speed/value",
+        "results/0/1/gradient/0/rate.rate/available",
+        "results/0/1/gradient/0/rate.rate/value",
+        "results/0/1/gradient/0/rate.volatility/available",
+        "results/0/1/gradient/0/rate.volatility/value",
+        "results/0/1/mc_error",
+        "results/0/1/value",
+        "results/1/0/gradient/0/credit.kappa/available",
+        "results/1/0/gradient/0/credit.kappa/value",
+        "results/1/0/gradient/0/credit.sigma/available",
+        "results/1/0/gradient/0/credit.sigma/value",
+        "results/1/0/gradient/0/credit.theta/available",
+        "results/1/0/gradient/0/credit.theta/value",
+        "results/1/0/gradient/0/credit.y0/available",
+        "results/1/0/gradient/0/credit.y0/value",
+        "results/1/0/gradient/0/rate.mean/available",
+        "results/1/0/gradient/0/rate.mean/value",
+        "results/1/0/gradient/0/rate.mean_reversion_speed/available",
+        "results/1/0/gradient/0/rate.mean_reversion_speed/value",
+        "results/1/0/gradient/0/rate.rate/available",
+        "results/1/0/gradient/0/rate.rate/value",
+        "results/1/0/gradient/0/rate.volatility/available",
+        "results/1/0/gradient/0/rate.volatility/value",
+        "results/1/0/mc_error",
+        "results/1/0/value",
+        "results/1/1/gradient/0/credit.kappa/available",
+        "results/1/1/gradient/0/credit.kappa/value",
+        "results/1/1/gradient/0/credit.sigma/available",
+        "results/1/1/gradient/0/credit.sigma/value",
+        "results/1/1/gradient/0/credit.theta/available",
+        "results/1/1/gradient/0/credit.theta/value",
+        "results/1/1/gradient/0/credit.y0/available",
+        "results/1/1/gradient/0/credit.y0/value",
+        "results/1/1/gradient/0/rate.mean/available",
+        "results/1/1/gradient/0/rate.mean/value",
+        "results/1/1/gradient/0/rate.mean_reversion_speed/available",
+        "results/1/1/gradient/0/rate.mean_reversion_speed/value",
+        "results/1/1/gradient/0/rate.rate/available",
+        "results/1/1/gradient/0/rate.rate/value",
+        "results/1/1/gradient/0/rate.volatility/available",
+        "results/1/1/gradient/0/rate.volatility/value",
+        "results/1/1/mc_error",
+        "results/1/1/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0002985829996760003,
+        "valuation_seconds": 0.05377420900185825,
+        "total_seconds": 0.05407279200153425
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "a0da45fd91a57c7f43d225e08a74b746c12acd2a962adab1cc7f0e539f258882"
+}

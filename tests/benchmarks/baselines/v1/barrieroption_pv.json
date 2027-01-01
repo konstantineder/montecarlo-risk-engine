@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "barrieroption_pv",
+    "suite": "compact",
+    "category": "pv",
+    "axes": {},
+    "points": [
+      {
+        "coordinates": {},
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.2,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "BarrierOption",
+                  "kwargs": {
+                    "asset_id": "asset",
+                    "startdate": 0.0,
+                    "maturity": 1.0,
+                    "strike": 100.0,
+                    "num_observation_timepoints": 6,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "barrier1": 130.0,
+                    "barrier_option_type1": {
+                      "enum": "BarrierOptionType",
+                      "value": "UPANDOUT"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [],
+        "simulation": {
+          "num_paths_mainsim": 256,
+          "num_paths_presim": 0,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 1,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": false
+      }
+    ]
+  },
+  "axis_order": [],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": false,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "fcf9f615fa7484f6f072d9eea1a2a8178086daeed1c9a8b205e9b088ed11002b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "d7c131f09273dd82a4f77895b28d4156a3b08005e5b03bf779fb8ec5aff628ea"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "4c9d96f06035bd24a35c5851e5dc2b51b5d9ac350988f57c694f702404230127"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "27bf5acd5a69104ecaed05e7991920dcac82932b9f3e6f8c71d8cf1e5cb2a02c"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ed1d845ec989e4a60f3e3b65408d8210371955326ac5e1d6f7b1e988e1ea32c9"
+        }
+      ],
+      "array_keys": [
+        "results/0/0/gradient/0/rate/available",
+        "results/0/0/gradient/0/rate/value",
+        "results/0/0/gradient/0/spot/available",
+        "results/0/0/gradient/0/spot/value",
+        "results/0/0/gradient/0/volatility/available",
+        "results/0/0/gradient/0/volatility/value",
+        "results/0/0/mc_error",
+        "results/0/0/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0003615419991547242,
+        "valuation_seconds": 0.0017642500024521723,
+        "total_seconds": 0.0021257920016068965
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "199b89c588bde3be408ecc7c24cb45f0be27cf20c69140ed1e64155f1ddc5a49"
+}

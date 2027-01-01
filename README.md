@@ -15,6 +15,14 @@ The engine supports equity, interest-rate, credit, and hybrid models, along with
 
 ## Key Features
 
+### Execution modes
+
+Built-in products use a compiled execution graph by default, with a legacy
+execution mode available for numerical comparison. Choose Monte Carlo,
+analytical valuation where available, or strictly analytical PV independently
+of the simulation scheme. See [execution architecture](docs/execution_graph.md)
+for the controller API and migration details.
+
 ### Risk Metrics
 
 - **PV** – Present Value  

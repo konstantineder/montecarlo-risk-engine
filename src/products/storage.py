@@ -4,6 +4,7 @@ from enum import Enum
 
 from products.product import *
 from products.storage_helpers import DATE_TOL, StorageConfig
+from products.storage_kernel import StorageStep, interpolate_state_values
 from request_interface.request_types import AtomicRequestType, AtomicRequest
 
 
@@ -14,6 +15,8 @@ class StorageAction(Enum):
 
 
 class Storage(Product):
+    graph_supported = True
+
     def __init__(
         self,
         asset_id: str,
@@ -202,19 +205,50 @@ class Storage(Product):
         constraint = self.storage_config.get_volume_constraint(float(date))
         return self._volume_from_state(state, vmin=constraint.vmin, vmax=constraint.vmax)
 
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        from graph.nodes import ContinuationNode, RegressionBasisNode, StorageStepNode
+        config = self.storage_config
+        if type(config) is not StorageConfig or type(self) is not Storage or any(callable(value) for value in vars(config).values()):
+            return super().build_event_graph(builder, trade_index, phase, event_index, state, coefficients)
+        date = float(self.product_timeline[event_index])
+        next_date = float(self.next_action_dates[event_index])
+        previous, following = config.get_volume_constraint(date), config.get_volume_constraint(next_date)
+        step = StorageStep(
+            self.num_states, (previous.vmin, previous.vmax), (following.vmin, following.vmax),
+            max(next_date - date, 0.0),
+            tuple(config.get_injection_flexibility_slice(date)),
+            tuple(config.get_withdrawal_flexibility_slice(date)),
+            config.get_variable_injection_cost(date), config.get_variable_withdrawal_cost(date),
+            next_date >= self.end_date - DATE_TOL,
+        )
+        spot = builder.requests.atomic(phase, self.spot_requests[(event_index, self.get_asset_id())].handle)
+        numeraire = builder.requests.atomic(phase, self.numeraire_requests[event_index].handle)
+        dependencies = (state, spot, numeraire)
+        if not step.terminal:
+            basis = builder.register(RegressionBasisNode(phase, (spot,)))
+            continuation = builder.register(ContinuationNode(phase, (basis, coefficients)))
+            dependencies += (continuation,)
+        return builder.register(StorageStepNode(phase, dependencies, step))
+
+    def build_state_lookup_graph(self, builder, trade_index, phase, values, state, squeeze):
+        from graph.nodes import InterpolatedStateLookupNode
+        if type(self).lookup_state_values is not Storage.lookup_state_values or "lookup_state_values" in vars(self):
+            return super().build_state_lookup_graph(builder, trade_index, phase, values, state, squeeze)
+        return builder.register(InterpolatedStateLookupNode(
+            phase, (values, state), self.num_states, squeeze,
+        ))
+
     def lookup_state_values(
         self,
         values_by_state: torch.Tensor,
         state_matrix: torch.Tensor,
     ) -> torch.Tensor:
-        bounded_state = torch.clamp(state_matrix.to(dtype=FLOAT), 0.0, self.num_states - 1.0)
-        lower = torch.floor(bounded_state).long()
-        upper = torch.ceil(bounded_state).long()
-        weight_upper = bounded_state - lower.to(dtype=FLOAT)
+        return interpolate_state_values(values_by_state, state_matrix, self.num_states)
 
-        lower_values = values_by_state.gather(dim=1, index=lower)
-        upper_values = values_by_state.gather(dim=1, index=upper)
-        return lower_values + weight_upper * (upper_values - lower_values)
+    def evaluate_graph_event(self, time_idx, model, requests, regression_function, state, coefficients):
+        return self.compute_normalized_cashflows(
+            time_idx, model, requests, regression_function, state, coefficients=coefficients
+        )
 
     def compute_normalized_cashflows(
         self,
@@ -223,6 +257,8 @@ class Storage(Product):
         resolved_requests,
         regression_function: RegressionFunction,
         state_transition_matrix: torch.Tensor,
+        *,
+        coefficients=Product._LEGACY_COEFFICIENTS,
     ):
         _, num_branches = state_transition_matrix.shape
 
@@ -279,6 +315,7 @@ class Storage(Product):
                 explanatory=explanatory,
                 regression_function=regression_function,
                 time_idx=time_idx,
+                coeffs_all_states=None if coefficients is Product._LEGACY_COEFFICIENTS else coefficients,
             )
             continuation_inj = self.lookup_state_values(continuation_grid, inj_state)
             continuation_no = self.lookup_state_values(continuation_grid, no_state)

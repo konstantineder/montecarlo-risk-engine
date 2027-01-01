@@ -33,6 +33,55 @@ class ProductFamily(Enum):
 
 class Product:
     """Abstract (base) class for financial products."""
+    # Graph products expose their existing event formula through this interface.
+    graph_supported = False
+    _LEGACY_COEFFICIENTS = object()
+
+    def supports_graph_execution(self):
+        # A subclass may override a legacy payoff/event method. Require it to
+        # explicitly opt in rather than silently bypassing its implementation.
+        return type(self).__dict__.get("graph_supported", False)
+
+    def build_graph(self, builder, trade_index):
+        return builder.build_product(trade_index)
+
+    def build_payoff_graph(self, builder, trade_index, phase, values):
+        from graph.nodes import BoundPayoffNode
+        return builder.register(BoundPayoffNode(phase, (values,), trade_index))
+
+    def build_state_lookup_graph(self, builder, trade_index, phase, values, state, squeeze):
+        from graph.nodes import BoundStateLookupNode, StateLookupNode
+        if type(self).lookup_state_values is Product.lookup_state_values and "lookup_state_values" not in vars(self):
+            return builder.register(StateLookupNode(phase, (values, state), squeeze))
+        return builder.register(BoundStateLookupNode(phase, (values, state), trade_index, squeeze))
+
+    def build_underlying_graph(self, builder, phase):
+        """Return the value handle, or None for a legacy custom underlying."""
+        return None
+
+    def build_analytical_graph(self, builder, trade_index, phase, valuation, dependencies, date):
+        from graph.valuation import BoundAnalyticalValueNode
+        return builder.register(BoundAnalyticalValueNode(phase, dependencies, trade_index, valuation, date))
+
+    def get_graph_event_requests(self, event_index):
+        """Requests read by one cashflow event; custom products may override."""
+        if len(self.modeling_timeline) == len(self.product_timeline):
+            return (
+                [request.handle for (index, _), group in self.get_atomic_requests().items()
+                 if index == event_index for request in group],
+                [request.get_handle() for request in self.get_underlying_requests().get(event_index, ())],
+            )
+        return (
+            [request.handle for group in self.get_atomic_requests().values() for request in group],
+            [request.get_handle() for group in self.get_underlying_requests().values() for request in group],
+        )
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_transition(trade_index, phase, event_index, state, coefficients)
+
+    def evaluate_graph_event(self, time_idx, model, requests, regression_function, state, coefficients):
+        return self.compute_normalized_cashflows(time_idx, model, requests, regression_function, state)
+
     # Payoff smoothing for numerical second derivatives.
     requires_fuzzy_logic = False
     smoothing_type = FuzzyLogicSmoothingType.SYMMETRIC_LINEAR

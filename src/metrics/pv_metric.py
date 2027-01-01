@@ -5,6 +5,16 @@ class PVMetric(Metric):
     def __init__(self, evaluation_type=Metric.EvaluationType.NUMERICAL):
         super().__init__(metric_type=MetricType.PV, evaluation_type=evaluation_type)
 
+    def get_requirements(self):
+        return frozenset({PathwisePrimitive.DISCOUNTED_CASHFLOWS})
+
+    def evaluate_graph(self, *, cfs, analytical_value, has_pathwise_pv, **kwargs):
+        if has_pathwise_pv:
+            value, error = self._compute_mc_mean_and_error(cfs)
+        else:
+            value = error = torch.zeros_like(analytical_value)
+        return [(analytical_value + value, error)]
+
     def evaluate_analytically(self, product=None, model=None, **kwargs):
         if product is None or model is None:
             raise ValueError("Analytical PV evaluation requires both product and model.")

@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "scenario": {
+    "name": "european_regression_exposure",
+    "suite": "compact",
+    "category": "exposure",
+    "axes": {},
+    "points": [
+      {
+        "coordinates": {},
+        "model": {
+          "type": "BlackScholesModel",
+          "kwargs": {
+            "calibration_date": 0.0,
+            "spot": 100.0,
+            "rate": 0.03,
+            "sigma": 0.2,
+            "asset_id": "asset"
+          }
+        },
+        "netting_sets": [
+          {
+            "type": "NettingSet",
+            "kwargs": {
+              "name": "book",
+              "products": [
+                {
+                  "type": "EuropeanOption",
+                  "kwargs": {
+                    "underlying": {
+                      "type": "Equity",
+                      "kwargs": {
+                        "asset_id": "asset"
+                      }
+                    },
+                    "exercise_date": 1.0,
+                    "strike": 100.0,
+                    "option_type": {
+                      "enum": "OptionType",
+                      "value": "CALL"
+                    },
+                    "asset_id": "asset"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "PVMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "EPEMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "PFEMetric",
+            "kwargs": {
+              "quantile": 0.9
+            }
+          },
+          {
+            "type": "ENEMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "EEPEMetric",
+            "kwargs": {}
+          },
+          {
+            "type": "CEMetric",
+            "kwargs": {}
+          }
+        ],
+        "exposure_timeline": [
+          0.0,
+          0.2,
+          0.5,
+          0.9,
+          1.0,
+          1.2
+        ],
+        "simulation": {
+          "num_paths_mainsim": 256,
+          "num_paths_presim": 384,
+          "num_steps": 1,
+          "scheme": "ANALYTICAL",
+          "pre_seed": 42,
+          "main_seed": 43,
+          "derivative_order": 0,
+          "regression_degree": 2,
+          "smoothing": null,
+          "device": "cpu",
+          "dtype": "float64",
+          "threads": 1
+        },
+        "diagnostics": true
+      }
+    ]
+  },
+  "axis_order": [],
+  "environment": {
+    "commit": "717f26716672a70be08016d454e35c9afb9a6b72",
+    "source_changes": [],
+    "source_sha256": "71df7d8c0b2cc70ec8f81dcccef5148b69a77f2ba9cf447ea917facb9d04370b",
+    "python": "3.12.11",
+    "torch": "2.4.0",
+    "numpy": "1.26.4",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "architecture": "arm64",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1
+  },
+  "tolerances": {
+    "value": {
+      "rtol": 1e-09,
+      "atol": 1e-08
+    },
+    "derivative": {
+      "rtol": 1e-07,
+      "atol": 1e-07
+    }
+  },
+  "points": [
+    {
+      "labels": {
+        "netting_sets": [
+          "book"
+        ],
+        "metrics": [
+          "pv",
+          "epe",
+          "pfe[0.9]",
+          "ene",
+          "eepe",
+          "ce"
+        ],
+        "model_parameters": [
+          "spot",
+          "volatility",
+          "rate"
+        ],
+        "uses_pre_simulation": true,
+        "analytical_exposure_by_trade": [
+          false
+        ],
+        "analytical_pv_only_by_trade": [
+          false
+        ]
+      },
+      "random_sequence": [
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "8a09e5ecf1d335dbf455d4d85766bfda439ffdcd69b1630ba26f56e2e2267a55"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "94430cbac7ef59bdabdd22fa0fda60fc4440fc33d38e557154b82e3f81617483"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "eb4e38ce992107723b0f3da343e1b8253a6fa8331866ca7a967a404f5cb0f665"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "8cc3ac45fbe53f058610448ec1aace5d8546135c2b182be6759d54f2efb47e63"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            384,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "465d015a2d3ca9e2d016705ae4d710d826852e8637dd0a6c5f2562c473dd5ed3"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "fcf9f615fa7484f6f072d9eea1a2a8178086daeed1c9a8b205e9b088ed11002b"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "d7c131f09273dd82a4f77895b28d4156a3b08005e5b03bf779fb8ec5aff628ea"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "4c9d96f06035bd24a35c5851e5dc2b51b5d9ac350988f57c694f702404230127"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "27bf5acd5a69104ecaed05e7991920dcac82932b9f3e6f8c71d8cf1e5cb2a02c"
+        },
+        {
+          "operation": "randn",
+          "shape": [
+            256,
+            1
+          ],
+          "dtype": "torch.float64",
+          "key": "ed1d845ec989e4a60f3e3b65408d8210371955326ac5e1d6f7b1e988e1ea32c9"
+        }
+      ],
+      "array_keys": [
+        "diagnostics/internal_exposure_timeline",
+        "diagnostics/netting_set_0/netted_discounted_cashflows",
+        "diagnostics/netting_set_0/netted_exposure_profiles",
+        "diagnostics/netting_set_0/unsecured_exposures",
+        "diagnostics/reporting_exposure_timeline",
+        "diagnostics/simulation_timeline",
+        "diagnostics/trade_0/discounted_cashflows",
+        "diagnostics/trade_0/event_0/cashflows",
+        "diagnostics/trade_0/event_0/state",
+        "diagnostics/trade_0/exposure_profiles",
+        "results/0/0/mc_error",
+        "results/0/0/value",
+        "results/0/1/mc_error",
+        "results/0/1/value",
+        "results/0/2/mc_error",
+        "results/0/2/value",
+        "results/0/3/mc_error",
+        "results/0/3/value",
+        "results/0/4/mc_error",
+        "results/0/4/value",
+        "results/0/5/mc_error",
+        "results/0/5/value"
+      ],
+      "generation_timing": {
+        "construction_seconds": 0.0002699999968172051,
+        "valuation_seconds": 0.004512583000177983,
+        "total_seconds": 0.004782582996995188
+      }
+    }
+  ],
+  "update_reason": null,
+  "archive_sha256": "19e142b2d56e1e45f7286f91a3d5fff576c5757c15e21323a7fd60bce9546557"
+}

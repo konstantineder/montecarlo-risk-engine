@@ -29,7 +29,7 @@ COPY . .
 # ---- test ----
 FROM base AS test
 ENV PYTHONPATH=/app
-RUN python -m pytest -q tests/pytests
+RUN python -m pytest -q tests/pytests -m "not slow"
 
 # ---- runtime ----
 FROM base AS runtime

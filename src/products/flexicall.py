@@ -7,6 +7,8 @@ class FlexiCall(Product):
     Payoff depends on specification of the underlyings of options
     Current product classes supported: Equity, Bond and Swap
     """
+    graph_supported = True
+
     def __init__(
         self, 
         underlyings        : list[EuropeanOption], 
@@ -50,6 +52,12 @@ class FlexiCall(Product):
             idx: opt.underlying_requests[0] 
             for idx, opt in enumerate(self.underlyings)
             }      
+
+    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+        return builder.build_discrete_exercise_event(
+            self, phase, event_index, state, coefficients, self.underlyings[event_index].strike,
+            self.underlyings[0].option_type, compare_exercised_continuation=True,
+        )
 
     def get_num_states(self):
         return self.num_exercise_rights + 1
@@ -146,6 +154,11 @@ class FlexiCall(Product):
         next_state = torch.where(should_exercise, state_after_exercise_matrix, state_matrix)
         return next_state, cashflows
     
+    def evaluate_graph_event(self, time_idx, model, requests, regression_function, state, coefficients):
+        return self.compute_normalized_cashflows(
+            time_idx, model, requests, regression_function, state, coefficients=coefficients
+        )
+
     def compute_normalized_cashflows(
         self,
         time_idx: int,
@@ -153,6 +166,8 @@ class FlexiCall(Product):
         resolved_requests,
         regression_function: RegressionFunction,
         state_transition_matrix: torch.Tensor,
+        *,
+        coefficients=Product._LEGACY_COEFFICIENTS,
     ):
         """
         Vectorized step over all paths & states.
@@ -169,11 +184,13 @@ class FlexiCall(Product):
         spot = resolved_requests[1][self.underlying_requests[time_idx].get_handle()]
         explanatory = resolved_requests[0][self.spot_requests[(time_idx, asset_id)].handle]
         numeraire = resolved_requests[0][self.numeraire_requests[time_idx].handle]
-        coeffs_all_states = (
-            None
-            if time_idx == len(self.product_timeline) - 1 or self.regression_coeffs is None
-            else self.regression_coeffs[time_idx].unsqueeze(0)
-        )
+        if coefficients is Product._LEGACY_COEFFICIENTS:
+            coefficients = (
+                None
+                if time_idx == len(self.product_timeline) - 1 or self.regression_coeffs is None
+                else self.regression_coeffs[time_idx]
+            )
+        coeffs_all_states = None if coefficients is None else coefficients.unsqueeze(0)
         next_state, cashflows = self.compute_discrete_exercise_step(
             spots=spot.view(1, -1),
             time_idx=time_idx,
