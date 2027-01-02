@@ -1,5 +1,5 @@
-from graph.core import Phase
-from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.core import NodeHandle, Phase
+from graph.metric_graph import MetricGraphBuilder, NettingOutputs
 from graph.nodes import AddNode
 from metrics.metric import Metric, MetricType, PathwisePrimitive
 
@@ -13,9 +13,10 @@ class PVMetric(Metric):
     def get_requirements(self) -> frozenset[PathwisePrimitive]:
         return frozenset({PathwisePrimitive.DISCOUNTED_CASHFLOWS})
 
-    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> MetricOutputs:
+    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> NodeHandle:
+        if inputs.analytical_pv is None:
+            return inputs.cashflows
         if not inputs.has_pathwise_pv:
-            return MetricOutputs(inputs.analytical_pv, builder.scalar(0.0))
-        mc = builder.mean_and_error(inputs.cashflows, dim=0)
-        pv = builder.register(AddNode(Phase.MAIN, (inputs.analytical_pv, mc.value)))
-        return MetricOutputs(pv, mc.mc_error)
+            return inputs.analytical_pv
+        # A mixed book adds the same deterministic PV to every simulated path.
+        return builder.register(AddNode(Phase.MAIN, (inputs.analytical_pv, inputs.cashflows)))

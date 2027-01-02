@@ -141,7 +141,8 @@ def test_equal_leaf_tensor_values_do_not_merge_independent_contract_adjoints():
     assert program.trades[0].cashflows != program.trades[1].cashflows
     context = bindings.new_context(sc)
     GraphExecutor().execute(program.graph, context)
-    value = context.values.get(program.metric_outputs[0][0].value).reshape(())
+    samples = context.values.get(program.metric_outputs[0][0])
+    value, _ = context.metrics[0].evaluate(samples)
     gradients = torch.autograd.grad(value, (first.strike, second.strike))
     assert gradients[0].abs().item() > 0.
     torch.testing.assert_close(*gradients)

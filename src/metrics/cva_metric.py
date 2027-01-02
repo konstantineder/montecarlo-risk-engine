@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 
 from common.enums import ModelRequestType
-from graph.core import Phase
-from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.core import NodeHandle, Phase
+from graph.metric_graph import MetricGraphBuilder, NettingOutputs
 from graph.nodes import MultiplyNode, SliceNode, StackNode, SubtractNode, SumNode, ZeroNode
 from metrics.metric import Metric, MetricType
 
@@ -27,12 +27,11 @@ class CVAMetric(Metric):
     def get_name(self) -> str:
         return f"cva[{self.counterparty_id}]"
 
-    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> MetricOutputs:
+    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> NodeHandle:
         phase = Phase.MAIN
         dates = builder.controller.execution_plan.reporting_dates
         if len(dates) < 2:
-            zero = builder.register(ZeroNode(phase, shape=(1,)))
-            return builder.mean_and_error(zero, dim=0)
+            return builder.register(ZeroNode(phase, shape=(1,)))
 
         request = builder.requests.model_request
         survival = tuple(
@@ -52,6 +51,4 @@ class CVAMetric(Metric):
         left_exposure = builder.register(SliceNode(phase, (positive,), dim=0, stop=-1))
         losses = builder.register(MultiplyNode(phase, (left_exposure, default)))
         total = builder.register(SumNode(phase, (losses,), dim=0))
-        loss = builder.register(MultiplyNode(phase, (total, builder.scalar(1.0 - self.recovery_rate))))
-        # Reduce after pathwise multiplication to retain wrong-way risk and MC error.
-        return builder.mean_and_error(loss, dim=0)
+        return builder.register(MultiplyNode(phase, (total, builder.scalar(1.0 - self.recovery_rate))))

@@ -55,15 +55,17 @@ Without an override, exposure valuation follows the controller mode.
 
 1. `execution.plan.ExecutionPlan`: immutable simulation, reporting and collateral
    date mappings, and backward LSM steps for each trade.
-2. `graph.model_requests.ValuationGraphBuilder`: one graph registry and timeline
-   mapping, with helpers `model_request`, `spot`, `numeraire`, and `tensor`.
+2. `ModelRequestBuilder` maps observation dates to model request nodes.
+   `GraphInputBuilder` binds constants, parameters and random streams.
+   Both use the same `GraphBuilder` as the product and metric builders.
 3. `graph.product_graph.ProductGraphBuilder`: constructs backward regression and
    chronological state/cashflow operations. `Product.build_event_graph`,
    `build_payoff_graph`, `build_underlying_graph`, `build_analytical_graph`, and
    `build_state_lookup_graph` expose product-specific construction.
 4. `graph.metric_graph.MetricGraphBuilder`: sums signed pathwise trade outputs,
-   applies collateral and creates metric nodes. `Metric.build_model_inputs`
-   adds model quantity dependencies directly (e.g. CVA survival probabilities).
+   applies collateral and builds one sample handle per netting set and metric.
+   Each `Metric.build_graph` declares its own dependencies, including the
+   survival probabilities needed for CVA.
 5. `graph.core.NodeRegistry` and `GraphCompiler`: structural deduplication,
    dependency validation, pruning of unreachable operations from the schedule,
    topological and phase ordering.
@@ -71,8 +73,30 @@ Without an override, exposure valuation follows the controller mode.
    `GraphBindings`: snapshotted metric/netting templates, differentiable tensor
    bindings and random stream templates. No composite requests or request plan.
 7. `execution.context.RunContext`: fresh model cache, values and lazily generated
-   paths for one invocation. `GraphExecutor` evaluates the schedule; the
-   controller extracts metric outputs and computes requested AAD derivatives.
+   paths for one invocation. `GraphExecutor` evaluates the schedule. The
+   controller calls each metric's `evaluate` method and computes requested AAD
+   derivatives from the resulting estimates.
+
+## Metric samples and statistical evaluation
+
+`GraphProgram.metric_outputs[netting_index][metric_index]` holds a single
+`NodeHandle`. After graph execution the controller retrieves its samples from
+the run's value store and calls `metric.evaluate(samples)` in the same PyTorch
+autograd context. The return value is a pair of tensors containing the estimates
+and corresponding errors. The public `SimulationResults` layout is unchanged.
+
+| Metric | Graph output | Evaluation |
+|---|---|---|
+| PV | Discounted cashflows `(N, 1)` including any analytical contribution, or a scalar for a fully analytical book | Path mean and standard error, or the analytical value with zero error |
+| CVA | Total discounted loss per path `(N, 1)` | Path mean and standard error |
+| EPE, ENE, CE | Positive or negative exposure `(T, N, 1)`, first date only for CE | Path mean and standard error per date |
+| EEPE | Same positive exposure samples as EPE | Historical mean and standard error across dates of the per-date EPE |
+| PFE | Signed unsecured exposures `(T, N, 1)` | Nearest rank and the existing finite-difference error estimate per date |
+
+The default `Metric.evaluate` uses the penultimate axis for paths and computes
+the sample standard deviation divided by the square root of the path count.
+Override it for estimators such as PFE. Pathwise operations such as multiplying
+CVA exposures by path-specific default probabilities stay in the graph.
 
 ## Model quantities and underlying values
 
@@ -109,9 +133,10 @@ flowchart TD
     Transition --> Paths[Discounted cashflows and exposure paths]
     Conditional --> Paths
     Paths --> Net[Netting and collateral]
-    Static --> Metric[Metric nodes]
+    Static --> Metric[Metric samples or deterministic value]
     Net --> Metric
-    Metric --> Result[SimulationResults + AAD]
+    Metric --> Evaluate[Metric.evaluate]
+    Evaluate --> Result[SimulationResults + AAD]
 ```
 
 ## Structural common-subexpression elimination
@@ -163,8 +188,10 @@ conditional exposure and single-asset Black-Scholes binary PV. A ModelConfig
 formula requires asset, discount and numeraire roles to resolve to the same
 submodel. Existing standalone Heston Fourier, Vasicek bond-option and continuous
 barrier reference formulas are not newly integrated into analytical valuation.
-Heston remains available for numerical valuation. No regression batching,
-ValueStore lifetime management, or global compiled-program cache is included.
+Heston remains available for numerical valuation. By default the compiler
+groups independent regressions with the same basis for a shared solve.
+Set `enable_regression_batching=False` for separate solves. There is no
+ValueStore lifetime management or global compiled-program cache.
 Each controller run compiles afresh; `compile_program` and
 `GraphBindings.new_context` allow explicit reuse with matching configuration.
 

@@ -13,10 +13,11 @@ from controller.controller import SimulationController
 from graph.core import GraphBuilder, GraphExecutor, Phase, ValueStore
 from graph.inputs import GraphInputBuilder
 from graph.model_requests import ModelRequestBuilder, ModelRequestNode
-from graph.nodes import ContinuationNode, MaximumNode, RegressionNode, WhereNode
+from graph.nodes import ContinuationNode, MaximumNode, MeanNode, RegressionNode, WhereNode
 from graph.program import compile_program
 from maths.maths import FuzzyLogicSmoothingType, compute_degree_of_truth, fuzzy_max
 from metrics.epe_metric import EPEMetric
+from metrics.pfe_metric import PFEMetric
 from metrics.pv_metric import PVMetric
 from metrics.risk_metrics import RiskMetrics
 from models.black_scholes import BlackScholesModel
@@ -139,6 +140,10 @@ def test_graph_column_contract(batching):
             state, cashflow = context.values.get(event)
             assert state.shape == cashflow.shape == (7, 1)
     netting = program.netting[0]
+    pv_handle, epe_handle = program.metric_outputs[0]
+    assert pv_handle == netting.cashflows
+    assert context.values.get(epe_handle).shape == (3, 7, 1)
+    assert not any(isinstance(node, MeanNode) for node in program.graph.nodes)
     assert context.values.get(netting.cashflows).shape == (7, 1)
     assert context.values.get(netting.exposure_profiles).shape == (3, 7, 1)
     assert context.values.get(netting.unsecured_exposures).shape == (3, 7, 1)
@@ -150,7 +155,6 @@ def test_metrics_share_positive_exposure_and_preserve_signed_nearest_rank():
     from metrics.ce_metric import CEMetric
     from metrics.eepe_metric import EEPEMetric
     from metrics.ene_metric import ENEMetric
-    from metrics.pfe_metric import PFEMetric
 
     profile = torch.tensor([[[-5.], [-3.], [-1.], [1.]], [[-8.], [-4.], [2.], [6.]]], dtype=FLOAT)
     builder = GraphBuilder()
@@ -161,14 +165,62 @@ def test_metrics_share_positive_exposure_and_preserve_signed_nearest_rank():
     netting = NettingOutputs(handle, handle, handle, handle, False)
     specifications = (EPEMetric(), ENEMetric(), CEMetric(), EEPEMetric(), PFEMetric(.5))
     outputs = [metric.build_graph(metrics, netting) for metric in specifications]
-    graph = builder.compile([h for output in outputs for h in (output.value, output.mc_error)])
+    assert outputs[0] == outputs[3]  # EPE and EEPE consume the same pathwise tensor.
+    assert outputs[4] == handle
+    graph = builder.compile(outputs)
     assert sum(isinstance(graph.nodes[h.index], MaximumNode) for h in graph.schedule) == 1
     context = SimpleNamespace(values=ValueStore(), parameters=())
-    values = GraphExecutor().execute(graph, context)
-    epe = profile.relu().mean(dim=1)
-    ene = profile.clamp(max=0.).mean(dim=1)
-    torch.testing.assert_close(values[0], epe)
-    torch.testing.assert_close(values[2], ene)
-    torch.testing.assert_close(values[4], epe[:1])
-    torch.testing.assert_close(values[6], epe.mean(dim=0))
-    torch.testing.assert_close(values[8], torch.tensor([[-3.], [-4.]], dtype=FLOAT))
+    samples = GraphExecutor().execute(graph, context)
+    positive = profile.relu()
+    negative = profile.clamp(max=0.)
+    torch.testing.assert_close(samples[0], positive)
+    torch.testing.assert_close(samples[1], negative)
+    torch.testing.assert_close(samples[2], positive[:1])
+    torch.testing.assert_close(samples[4], profile)
+
+    estimates = [metric.evaluate(sample) for metric, sample in zip(specifications, samples, strict=True)]
+    epe = positive.mean(dim=1)
+    torch.testing.assert_close(estimates[0], (epe, positive.std(dim=1) / 2))
+    torch.testing.assert_close(estimates[1], (negative.mean(dim=1), negative.std(dim=1) / 2))
+    torch.testing.assert_close(estimates[2], (epe[:1], positive[:1].std(dim=1) / 2))
+    torch.testing.assert_close(estimates[3], (epe.mean(dim=0), epe.std(dim=0) / 2**.5))
+    torch.testing.assert_close(estimates[4][0], torch.tensor([[-3.], [-4.]], dtype=FLOAT))
+    torch.testing.assert_close(estimates[4][1], torch.tensor([[.125], [.05]], dtype=FLOAT))
+
+
+@pytest.mark.parametrize("quantile", [.25, .5, 1.])
+def test_pfe_zero_error_at_endpoints_and_flat_ranks(quantile):
+    samples = torch.tensor([[[7.], [2.], [2.], [2.]]], dtype=FLOAT)
+    value, error = PFEMetric(quantile).evaluate(samples)
+    assert value.item() == (7. if quantile == 1. else 2.)
+    assert error.item() == 0.
+
+
+def test_controller_evaluates_metric_after_graph_in_autograd_context():
+    class SquaredPV(PVMetric):
+        def evaluate(self, samples: torch.Tensor, path_dim: int = -2) -> tuple[torch.Tensor, torch.Tensor]:
+            assert samples.shape == (32, 1)
+            assert torch.is_grad_enabled() and samples.requires_grad
+            value, error = super().evaluate(samples, path_dim)
+            return value.square(), error
+
+    def run(metric: PVMetric):
+        controller = SimulationController(
+            [NettingSet("portfolio", [EuropeanOption(Equity(), 1., 100., OptionType.CALL)])],
+            BlackScholesModel(0., 100., .03, .2), RiskMetrics([metric]),
+            num_paths_mainsim=32, num_paths_presim=16, num_steps=2,
+            simulation_scheme=SimulationScheme.ANALYTICAL, differentiate=True,
+        )
+        with torch.no_grad():
+            return controller.run_simulation()
+
+    base, squared = run(PVMetric()), run(SquaredPV())
+    pv = base.get_results("portfolio", "pv", evaluation_idx=0)
+    assert squared.get_results("portfolio", "pv", evaluation_idx=0) == pytest.approx(pv**2)
+    assert squared.get_mc_error("portfolio", "pv", evaluation_idx=0) == pytest.approx(
+        base.get_mc_error("portfolio", "pv", evaluation_idx=0)
+    )
+    gradients = base.get_derivatives("portfolio", "pv", evaluation_idx=0)
+    squared_gradients = squared.get_derivatives("portfolio", "pv", evaluation_idx=0)
+    for name, grad in gradients.items():
+        assert squared_gradients[name] == pytest.approx(2 * pv * grad)

@@ -180,7 +180,7 @@ def test_reusable_plan_and_run_contexts_have_no_shared_coefficients():
     first, second = bindings.new_context(sc), bindings.new_context(sc)
     GraphExecutor().execute(program.graph, first)
     GraphExecutor().execute(program.graph, second)
-    handle = program.metric_outputs[0][0].value
+    handle = program.metric_outputs[0][0]
     torch.testing.assert_close(first.values.get(handle), second.values.get(handle))
     assert first.paths[Phase.PRE] is not second.paths[Phase.PRE]
     assert first.model._cholesky is not second.model._cholesky

@@ -213,12 +213,6 @@ class AbsNode(Node):
 
 
 @dataclass(frozen=True)
-class SqrtNode(Node):
-    def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
-        return torch.sqrt(inputs[0])
-
-
-@dataclass(frozen=True)
 class SumNode(Node):
     dim: int = 0
     keepdim: bool = False
@@ -234,69 +228,6 @@ class MeanNode(Node):
 
     def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
         return inputs[0].mean(dim=self.dim, keepdim=self.keepdim)
-
-
-@dataclass(frozen=True)
-class StdNode(Node):
-    dim: int = 0
-    keepdim: bool = False
-
-    def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
-        return inputs[0].std(dim=self.dim, unbiased=True, keepdim=self.keepdim)
-
-
-@dataclass(frozen=True)
-class AxisSizeNode(Node):
-    dim: int = 0
-
-    def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
-        return torch.tensor(inputs[0].shape[self.dim], dtype=FLOAT, device=inputs[0].device)
-
-
-@dataclass(frozen=True)
-class SortNode(Node):
-    dim: int = 0
-
-    def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
-        return inputs[0].sort(dim=self.dim).values
-
-
-def nearest_rank_index(quantile: float, count: int) -> int:
-    # Preserve the existing nearest-rank estimator, including the default
-    # floating-point precision of the index calculation.
-    return int(torch.ceil(torch.tensor(quantile * count)).item()) - 1
-
-
-@dataclass(frozen=True)
-class QuantileNode(Node):
-    """Nearest-rank quantile from already sorted inputs (no interpolation)."""
-    quantile: float = 0.95
-    dim: int = 0
-
-    def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
-        ordered = inputs[0]
-        index = nearest_rank_index(self.quantile, ordered.shape[self.dim])
-        return ordered.select(self.dim, index)
-
-
-@dataclass(frozen=True)
-class QuantileErrorNode(Node):
-    """Historical finite-difference density estimate for nearest-rank quantiles."""
-    quantile: float = 0.95
-    dim: int = 0
-
-    def evaluate(self, inputs: TensorInputs, context: "RunContext") -> torch.Tensor:
-        ordered = inputs[0]
-        count = ordered.shape[self.dim]
-        index = nearest_rank_index(self.quantile, count)
-        center = ordered.select(self.dim, index)
-        if index == 0 or index == count - 1:
-            return torch.zeros_like(center)
-        left = ordered.select(self.dim, index - 1)
-        right = ordered.select(self.dim, index + 1)
-        density = ((right - left) / 2.0).clamp_min(1e-6)
-        error = torch.sqrt(self.quantile * (1 - self.quantile) / (count * density.square()))
-        return torch.where((left == center) & (right == center), torch.zeros_like(center), error)
 
 
 @dataclass(frozen=True)

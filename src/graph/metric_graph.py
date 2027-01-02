@@ -10,8 +10,7 @@ from graph.core import GraphBuilder, Node, NodeHandle, Phase
 from graph.inputs import GraphInputBuilder
 from graph.model_requests import ModelRequestBuilder
 from graph.nodes import (
-    AddNode, AxisSizeNode, CollateralNode, DivideNode, MaximumNode, MeanNode,
-    MinimumNode, MultiplicityNode, SqrtNode, StdNode, ZeroNode,
+    AddNode, CollateralNode, MaximumNode, MinimumNode, MultiplicityNode, ZeroNode,
 )
 
 if TYPE_CHECKING:
@@ -26,14 +25,8 @@ class NettingOutputs:
     cashflows: NodeHandle
     exposure_profiles: NodeHandle
     unsecured_exposures: NodeHandle
-    analytical_pv: NodeHandle
+    analytical_pv: NodeHandle | None
     has_pathwise_pv: bool
-
-
-@dataclass(frozen=True)
-class MetricOutputs:
-    value: NodeHandle
-    mc_error: NodeHandle
 
 
 class MetricGraphBuilder:
@@ -64,15 +57,6 @@ class MetricGraphBuilder:
             Phase.MAIN, (values, self.scalar(0.0)), prefer_right_on_tie=True,
         ))
 
-    def mean_and_error(self, values: NodeHandle, dim: int) -> MetricOutputs:
-        phase = Phase.MAIN
-        mean = self.register(MeanNode(phase, (values,), dim))
-        std = self.register(StdNode(phase, (values,), dim))
-        count = self.register(AxisSizeNode(phase, (values,), dim))
-        root = self.register(SqrtNode(phase, (count,)))
-        error = self.register(DivideNode(phase, (std, root)))
-        return MetricOutputs(mean, error)
-
     def _sum(self, phase: Phase, initial: ZeroNode, handles: Sequence[NodeHandle]) -> NodeHandle:
         result = self.register(initial)
         # Repeated positions must retain their multiplicity before nonlinear metrics.
@@ -95,15 +79,14 @@ class MetricGraphBuilder:
             [trade.exposures for trade in trades if trade.exposures is not None]
             if self.controller.risk_metrics.requires_exposure_profiles() else [],
         )
-        analytic = self._sum(
-            Phase.STATIC, ZeroNode(Phase.STATIC, path_axis=None),
-            [trade.analytical_pv for trade in trades if trade.analytical_pv is not None],
-        )
+        analytical = [trade.analytical_pv for trade in trades if trade.analytical_pv is not None]
+        analytic = None
+        if analytical:
+            analytic = self._sum(Phase.STATIC, ZeroNode(Phase.STATIC, path_axis=None), analytical)
         unsecured = self.register(CollateralNode(phase, (profiles,), netting_index))
         return NettingOutputs(cfs, profiles, unsecured, analytic, bool(pathwise))
 
-    def build_metric(self, metric: "Metric", netting_index: int, inputs: NettingOutputs) -> MetricOutputs:
+    def build_metric(self, metric: "Metric", netting_index: int, inputs: NettingOutputs) -> NodeHandle:
         if not metric.applies_to(self.netting_sets[netting_index]):
-            zero = self.scalar(0.0)
-            return MetricOutputs(zero, zero)
+            return self.scalar(0.0)
         return metric.build_graph(self, inputs)

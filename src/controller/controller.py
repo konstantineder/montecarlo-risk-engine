@@ -270,13 +270,17 @@ class SimulationController:
         with torch.random.fork_rng(devices=[]), torch.set_grad_enabled(self.differentiate):
             GraphExecutor().execute(program.graph, context)
 
+            # Reduce samples inside the same autograd context as the pathwise graph.
+            results = []
+            for group in program.metric_outputs:
+                netting_results = []
+                for metric, handle in zip(context.metrics, group, strict=True):
+                    samples = context.values.get(handle)
+                    values, errors = metric.evaluate(samples)
+                    # SimulationResults expects one scalar pair per reporting date.
+                    pairs = zip(values.reshape(-1), errors.reshape(-1), strict=True)
+                    netting_results.append(list(pairs))
+                results.append(netting_results)
+
         self._observe_graph_result(program, context)
-        # Keep the public result format: one (value, MC error) pair per date.
-        results = [
-            [list(zip(
-                context.values.get(output.value).reshape(-1),
-                context.values.get(output.mc_error).reshape(-1),
-            )) for output in group]
-            for group in program.metric_outputs
-        ]
         return self._build_simulation_results(results)

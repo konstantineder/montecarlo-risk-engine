@@ -7,9 +7,9 @@ import numpy as np
 import torch
 
 from execution.context import RunContext, clone_contracts
-from graph.core import CompiledGraph, GraphBuilder
+from graph.core import CompiledGraph, GraphBuilder, NodeHandle
 from graph.inputs import GraphInputBuilder
-from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.metric_graph import MetricGraphBuilder, NettingOutputs
 from graph.product_graph import ProductGraphBuilder, ProductOutputs
 from graph.model_requests import ModelRequestNode, ModelRequestBuilder
 from graph.valuation import ValuationMode
@@ -25,7 +25,7 @@ class GraphProgram:
     graph: CompiledGraph
     trades: tuple[ProductOutputs, ...]
     netting: tuple[NettingOutputs, ...]
-    metric_outputs: tuple[tuple[MetricOutputs, ...], ...]
+    metric_outputs: tuple[tuple[NodeHandle, ...], ...]
 
     @property
     def product_cse_hits(self) -> int:
@@ -73,7 +73,7 @@ def compile_program(controller: "SimulationController") -> tuple[GraphProgram, G
 
     metrics_builder = MetricGraphBuilder(controller, builder, netting, graph_inputs, requests)
     netting_outputs: list[NettingOutputs] = []
-    metric_outputs: list[tuple[MetricOutputs, ...]] = []
+    metric_outputs: list[tuple[NodeHandle, ...]] = []
     offset = 0
     for index, netting_set in enumerate(netting):
         count = len(netting_set.products)
@@ -85,8 +85,7 @@ def compile_program(controller: "SimulationController") -> tuple[GraphProgram, G
         ))
         offset += count
 
-    roots = [handle for group in metric_outputs for output in group
-             for handle in (output.value, output.mc_error)]
+    roots = [handle for group in metric_outputs for handle in group]
     # Diagnostic outputs are not production dependencies. Explicitly retain
     # them when observing frozen pathwise benchmarks.
     if controller.capture_graph_diagnostics:
