@@ -129,15 +129,15 @@ class DiagnosticController(SimulationController):
                 self.diagnostic_arrays[f"{prefix}/event_{event_index}/cashflows"] = as_array(cashflows)
                 if state is not None:
                     self.diagnostic_arrays[f"{prefix}/event_{event_index}/state"] = as_array(state)
-            self.diagnostic_arrays[f"{prefix}/discounted_cashflows"] = as_array(context.values.get(trade.cashflows))
-            self.diagnostic_arrays[f"{prefix}/exposure_profiles"] = as_array(context.values.get(trade.exposures))
+            self.diagnostic_arrays[f"{prefix}/discounted_cashflows"] = as_array(context.values.get(trade.cashflows).squeeze(-1))
+            self.diagnostic_arrays[f"{prefix}/exposure_profiles"] = as_array(context.values.get(trade.exposures).squeeze(-1))
         for index, netting in enumerate(program.netting):
             prefix = f"diagnostics/netting_set_{index}"
             if self.risk_metrics.requires_discounted_cashflows():
-                self.diagnostic_arrays[f"{prefix}/netted_discounted_cashflows"] = as_array(context.values.get(netting.cashflows))
+                self.diagnostic_arrays[f"{prefix}/netted_discounted_cashflows"] = as_array(context.values.get(netting.cashflows).squeeze(-1))
             if self.risk_metrics.requires_exposure_profiles():
-                self.diagnostic_arrays[f"{prefix}/netted_exposure_profiles"] = as_array(context.values.get(netting.exposure_profiles))
-                self.diagnostic_arrays[f"{prefix}/unsecured_exposures"] = as_array(context.values.get(netting.unsecured_exposures))
+                self.diagnostic_arrays[f"{prefix}/netted_exposure_profiles"] = as_array(context.values.get(netting.exposure_profiles).squeeze(-1))
+                self.diagnostic_arrays[f"{prefix}/unsecured_exposures"] = as_array(context.values.get(netting.unsecured_exposures).squeeze(-1))
 
 
 def build_controller(point, *, diagnostics=None, enable_graph_cse=True):

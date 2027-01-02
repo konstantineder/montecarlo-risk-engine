@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.european_option import *
 
 class FlexiCall(Product):
@@ -37,10 +44,13 @@ class FlexiCall(Product):
         self.regression_timeline = self.product_timeline
         self.num_exercise_rights = num_exercise_rights
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
-        return builder.build_discrete_exercise_event(
-            self, phase, event_index, state, coefficients, self.underlyings[event_index].strike,
-            self.underlyings[0].option_type, underlying=self.underlyings[event_index].underlying,
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
+        from products.graph_helpers import discrete_exercise_event
+        option = self.underlyings[event_index]
+        return discrete_exercise_event(
+            builder, phase, float(self.product_timeline[event_index]), state, coefficients,
+            option.strike, option.option_type, option.underlying, self.get_asset_id(),
             compare_exercised_continuation=True,
         )
 

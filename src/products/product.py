@@ -3,10 +3,15 @@ from __future__ import annotations
 from common.packages import *
 from enum import Enum
 from numpy.typing import NDArray
-from typing import Union, List, Optional, Dict, Any, Sequence
+from typing import Union, List, Optional, Dict, Any, Sequence, TYPE_CHECKING
 from maths.maths import FuzzyLogicSmoothingType
 from maths.regression import RegressionFunction
 from models.model import Model
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder, ProductOutputs
+    from graph.valuation import AnalyticalValuation
 
 # Enum for option types
 class OptionType(Enum):
@@ -30,23 +35,29 @@ class ProductFamily(Enum):
 class Product:
     """Abstract (base) class for financial products."""
 
-    def build_graph(self, builder, trade_index):
+    def build_graph(self, builder: ProductGraphBuilder, trade_index: int) -> ProductOutputs:
         return builder.build_product(trade_index)
 
-    def build_payoff_graph(self, builder, trade_index, phase, values):
+    def build_payoff_graph(self, builder: "ProductGraphBuilder", trade_index: int,
+                           phase: Phase, values: NodeHandle) -> NodeHandle:
         raise NotImplementedError(f"{type(self).__name__} must implement its payoff graph.")
 
-    def build_state_lookup_graph(self, builder, trade_index, phase, values, state, squeeze):
+    def build_state_lookup_graph(self, builder: ProductGraphBuilder, trade_index: int, phase: Phase,
+                                 values: NodeHandle, state: NodeHandle) -> NodeHandle:
         from graph.nodes import StateLookupNode
-        return builder.register(StateLookupNode(phase, (values, state), squeeze))
+        return builder.register(StateLookupNode(phase, (values, state)))
 
-    def build_underlying_graph(self, builder, phase, observation_date):
+    def build_underlying_graph(self, builder: "ProductGraphBuilder", phase: Phase,
+                               observation_date: float) -> NodeHandle:
         raise NotImplementedError(f"{type(self).__name__} must implement its underlying graph.")
 
-    def build_analytical_graph(self, builder, trade_index, phase, valuation, dependencies, date):
+    def build_analytical_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                                valuation: "AnalyticalValuation", dependencies: tuple[NodeHandle, ...],
+                                date: float | None) -> NodeHandle:
         raise NotImplementedError(f"{type(self).__name__} must implement its analytical graph.")
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         raise NotImplementedError(f"{type(self).__name__} must implement its event graph.")
 
     # Payoff smoothing for numerical second derivatives.
@@ -68,13 +79,13 @@ class Product:
         self.modeling_timeline: torch.Tensor | None = None
         self.regression_timeline: torch.Tensor | None = None
 
-    def get_num_states(self):
+    def get_num_states(self) -> int:
         return 1
 
-    def get_state_dtype(self):
+    def get_state_dtype(self) -> torch.dtype:
         return torch.long
     
-    def get_asset_id(self, id: int | None = None):
+    def get_asset_id(self, id: int | None = None) -> str | None:
         return self.asset_ids[id] if id else self.asset_ids[0]
 
     def get_name(self) -> str:
@@ -85,7 +96,7 @@ class Product:
     def get_product_family(self) -> ProductFamily:
         return self.product_family
 
-    def get_initial_state(self):
+    def get_initial_state(self) -> int | float:
         return 0
 
     def lookup_state_values(

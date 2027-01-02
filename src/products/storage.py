@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
+
 from enum import Enum
 
 from products.product import *
@@ -192,7 +200,8 @@ class Storage(Product):
         constraint = self.storage_config.get_volume_constraint(float(date))
         return self._volume_from_state(state, vmin=constraint.vmin, vmax=constraint.vmax)
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         from graph.nodes import ContinuationNode, RegressionBasisNode, StorageStepNode
         config = self.storage_config
         date = float(self.product_timeline[event_index])
@@ -215,10 +224,11 @@ class Storage(Product):
             dependencies += (continuation,)
         return builder.register(StorageStepNode(phase, dependencies, step))
 
-    def build_state_lookup_graph(self, builder, trade_index, phase, values, state, squeeze):
+    def build_state_lookup_graph(self, builder: ProductGraphBuilder, trade_index: int, phase: Phase,
+                                 values: NodeHandle, state: NodeHandle) -> NodeHandle:
         from graph.nodes import InterpolatedStateLookupNode
         return builder.register(InterpolatedStateLookupNode(
-            phase, (values, state), self.num_states, squeeze,
+            phase, (values, state), self.num_states,
         ))
 
     def lookup_state_values(

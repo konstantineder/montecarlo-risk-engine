@@ -1,18 +1,24 @@
+from typing import TYPE_CHECKING
+
 from common.enums import ModelRequestType
-from common.packages import *
 from graph.core import Phase
+from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.nodes import MultiplyNode, SliceNode, StackNode, SubtractNode, SumNode, ZeroNode
 from metrics.metric import Metric, MetricType
+
+if TYPE_CHECKING:
+    from products.netting_set import NettingSet
 
 
 class CVAMetric(Metric):
-    """Pathwise Credit Valuation Adjustment."""
+    """Pathwise CVA with the existing left-endpoint exposure convention."""
 
-    def __init__(self, counterparty_id: str, recovery_rate: float):
+    def __init__(self, counterparty_id: str, recovery_rate: float) -> None:
         super().__init__(MetricType.CVA)
         self.counterparty_id = counterparty_id
         self.recovery_rate = recovery_rate
 
-    def applies_to(self, netting_set):
+    def applies_to(self, netting_set: "NettingSet") -> bool:
         return netting_set.counterparty_id is None or netting_set.counterparty_id == self.counterparty_id
 
     def get_counterparty_ids(self) -> list[str]:
@@ -21,29 +27,31 @@ class CVAMetric(Metric):
     def get_name(self) -> str:
         return f"cva[{self.counterparty_id}]"
 
-    def build_model_inputs(self, builder, reporting_dates):
+    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> MetricOutputs:
+        phase = Phase.MAIN
+        dates = builder.controller.execution_plan.reporting_dates
+        if len(dates) < 2:
+            zero = builder.register(ZeroNode(phase, shape=(1,)))
+            return builder.mean_and_error(zero, dim=0)
+
+        request = builder.requests.model_request
         survival = tuple(
-            builder.model_request(Phase.MAIN, ModelRequestType.SURVIVAL_PROBABILITY,
-                                  self.counterparty_id, date)
-            for date in reporting_dates[:-1]
+            request(phase, ModelRequestType.SURVIVAL_PROBABILITY, self.counterparty_id, date)
+            for date in dates[:-1]
         )
         conditional = tuple(
-            builder.model_request(Phase.MAIN, ModelRequestType.CONDITIONAL_SURVIVAL_PROBABILITY,
-                                  self.counterparty_id, date, time1=date, time2=next_date)
-            for date, next_date in zip(reporting_dates, reporting_dates[1:])
+            request(phase, ModelRequestType.CONDITIONAL_SURVIVAL_PROBABILITY,
+                    self.counterparty_id, date, time1=date, time2=next_date)
+            for date, next_date in zip(dates, dates[1:])
         )
-        return survival + conditional
-
-    def evaluate_numerically(self, exposures: list[torch.Tensor], model_inputs, **kwargs):
-        """Reduce signed discounted exposures and ordered survival node values."""
-        n_intervals = len(exposures) - 1
-        if len(model_inputs) != 2 * n_intervals:
-            raise ValueError("CVA requires unconditional and conditional survival probabilities per interval.")
-        survival_probs = model_inputs[:n_intervals]
-        cond_survival_probs = model_inputs[n_intervals:]
-        cva_pathwise = torch.zeros(exposures[0].shape[0], dtype=FLOAT, device=device)
-        for exposure, survival, conditional in zip(exposures, survival_probs, cond_survival_probs):
-            default_prob = survival * (1 - conditional)
-            cva_pathwise += torch.relu(exposure) * default_prob
-        cva_pathwise *= (1.0 - self.recovery_rate)
-        return [self._compute_mc_mean_and_error(cva_pathwise)]
+        survival_profile = builder.register(StackNode(phase, survival))
+        conditional_profile = builder.register(StackNode(phase, conditional))
+        conditional_default = builder.register(SubtractNode(phase, (builder.scalar(1.0), conditional_profile)))
+        default = builder.register(MultiplyNode(phase, (survival_profile, conditional_default)))
+        positive = builder.positive_part(inputs.unsecured_exposures)
+        left_exposure = builder.register(SliceNode(phase, (positive,), dim=0, stop=-1))
+        losses = builder.register(MultiplyNode(phase, (left_exposure, default)))
+        total = builder.register(SumNode(phase, (losses,), dim=0))
+        loss = builder.register(MultiplyNode(phase, (total, builder.scalar(1.0 - self.recovery_rate))))
+        # Reduce after pathwise multiplication to retain wrong-way risk and MC error.
+        return builder.mean_and_error(loss, dim=0)

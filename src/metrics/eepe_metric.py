@@ -1,14 +1,16 @@
-from metrics.metric import *
+from graph.core import Phase
+from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.nodes import MeanNode
+from metrics.metric import Metric, MetricType
+
 
 class EEPEMetric(Metric):
-    """Metric for Effective Expected Positive Exposure."""
-    def __init__(self):
-        super().__init__(metric_type=MetricType.EEPE)
+    def __init__(self) -> None:
+        super().__init__(MetricType.EEPE)
 
-
-    def evaluate_numerically(self, exposures, **kwargs):
-        expected_exposures=[]
-        for e in exposures:
-            ee = torch.relu(e).mean()
-            expected_exposures.append(ee)
-        return [self._compute_mc_mean_and_error(torch.stack(expected_exposures))]  # Return for each time point
+    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> MetricOutputs:
+        # Keep the existing estimator: mean across dates of expected positive
+        # exposures, with the historical time-axis error calculation.
+        positive = builder.positive_part(inputs.unsecured_exposures)
+        epe = builder.register(MeanNode(Phase.MAIN, (positive,), dim=1))
+        return builder.mean_and_error(epe, dim=0)

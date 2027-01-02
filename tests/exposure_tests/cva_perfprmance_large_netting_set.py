@@ -62,6 +62,14 @@ class BenchmarkController(SimulationController):
             "product_cse_hits": program.product_cse_hits,
             "unique_product_graphs": len(program.trades) - program.product_cse_hits,
             "regression_nodes": node_counts[RegressionNode],
+            "regression_batches": sum(
+                len(group) > 1 and isinstance(program.graph.nodes[group[0].index], RegressionNode)
+                for group in program.graph.execution_groups
+            ),
+            "batched_regression_nodes": sum(
+                len(group) for group in program.graph.execution_groups
+                if len(group) > 1 and isinstance(program.graph.nodes[group[0].index], RegressionNode)
+            ),
             "analytical_value_nodes": node_counts[AnalyticalValueNode],
         }
 
@@ -100,8 +108,8 @@ def run_cva_benchmark(
     num_american: int = 180,
     num_flexicall: int = 70,
     num_storage: int = 10,
-    num_paths_main: int = 1000,
-    num_paths_pre: int = 1000,
+    num_paths_main: int = 1_000,
+    num_paths_pre: int = 1_000,
     num_steps: int = 1,
     num_exposure_points: int = 80,
     deterministic_credit: bool = False,
@@ -109,6 +117,7 @@ def run_cva_benchmark(
     recovery_rate: float = 0.4,
     valuation_mode: ValuationMode | str = DEFAULT_VALUATION_MODE,
     enable_graph_cse: bool = True,
+    enable_regression_batching: bool = True,
 ):
     valuation_mode = ValuationMode(valuation_mode)
     if valuation_mode == ValuationMode.ANALYTICAL_ONLY:
@@ -175,6 +184,7 @@ def run_cva_benchmark(
         simulation_scheme=SimulationScheme.EULER,
         valuation_mode=valuation_mode,
         enable_graph_cse=enable_graph_cse,
+        enable_regression_batching=enable_regression_batching,
         differentiate=False,
     )
 
@@ -196,6 +206,7 @@ def run_cva_benchmark(
         "execution_mode": "graph",
         "valuation_mode": controller.valuation_mode.value,
         "graph_cse_enabled": enable_graph_cse,
+        "regression_batching_enabled": enable_regression_batching,
         "num_assets": num_assets,
         "num_products": len(products),
         "num_european": num_european,
@@ -241,12 +252,17 @@ if __name__ == "__main__":
         "--no-graph-cse", dest="no_graph_cse", action="store_true",
         help="Disable structural node deduplication and multiplicity grouping for a graph comparison.",
     )
+    parser.add_argument(
+        "--no-regression-batching", action="store_true",
+        help="Evaluate each regression separately instead of grouping independent fits.",
+    )
     args = parser.parse_args()
     summary = run_cva_benchmark(
         deterministic_credit=False,
         market_credit_correlation=0.2,
         valuation_mode=ValuationMode(args.valuation_mode),
         enable_graph_cse=not args.no_graph_cse,
+        enable_regression_batching=not args.no_regression_batching,
     )
 
     lines = [
@@ -255,10 +271,11 @@ if __name__ == "__main__":
         f"execution_mode: {summary['execution_mode']}",
         f"valuation_mode: {summary['valuation_mode']}",
         f"graph_cse_enabled: {summary['graph_cse_enabled']}",
+        f"regression_batching_enabled: {summary['regression_batching_enabled']}",
         *(
             [f"{key}: {summary[key]}" for key in
              ("graph_nodes", "scheduled_nodes", "product_cse_hits", "unique_product_graphs",
-              "regression_nodes", "analytical_value_nodes")]
+              "regression_nodes", "regression_batches", "batched_regression_nodes", "analytical_value_nodes")]
             if summary["execution_mode"] == "graph" else []
         ),
         f"num_assets: {summary['num_assets']}",
@@ -339,6 +356,8 @@ if __name__ == "__main__":
         output_stem += f"_{summary['valuation_mode']}"
         if not summary["graph_cse_enabled"]:
             output_stem += "_no_graph_cse"
+        if not summary["regression_batching_enabled"]:
+            output_stem += "_no_regression_batching"
     plot_path = os.path.join(out_dir, f"{output_stem}.png")
     plt.savefig(plot_path)
 

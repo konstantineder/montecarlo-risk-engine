@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 import numpy as np
 from collections import defaultdict
@@ -31,10 +38,12 @@ class BermudanOption(Product):
 
         self.underlying = underlying
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
-        return builder.build_discrete_exercise_event(
-            self, phase, event_index, state, coefficients, self.strike, self.option_type,
-            underlying=self.underlying,
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
+        from products.graph_helpers import discrete_exercise_event
+        return discrete_exercise_event(
+            builder, phase, float(self.product_timeline[event_index]), state, coefficients,
+            self.strike, self.option_type, self.underlying, self.get_asset_id(),
         )
 
     def get_num_states(self):

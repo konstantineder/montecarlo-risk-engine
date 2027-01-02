@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 from products.valuation_kernels import vanilla_payoff, black_scholes_spot_volatility, black_scholes_price
 from math import pi
@@ -42,17 +49,26 @@ class EuropeanOption(Product):
         self.regression_timeline=torch.tensor([], dtype=FLOAT,device=device)
         self.underlying=underlying
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
-        return builder.build_european_event(trade_index, phase, state)
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
+        from products.graph_helpers import discounted_event
+        date = builder.plan.trades[trade_index].event_dates[event_index]
+        spot = self.underlying.build_underlying_graph(builder, phase, date)
+        numeraire = builder.numeraire(phase, date)
+        payoff = self.build_payoff_graph(builder, trade_index, phase, spot)
+        return discounted_event(builder, phase, state, payoff, numeraire)
 
-    def build_payoff_graph(self, builder, trade_index, phase, values):
-        from graph.nodes import VanillaPayoffNode
-        return builder.register(VanillaPayoffNode(
-            phase, (values, builder.tensor(self.strike)), self.option_type,
+    def build_payoff_graph(self, builder: "ProductGraphBuilder", trade_index: int,
+                           phase: Phase, values: NodeHandle) -> NodeHandle:
+        from products.graph_helpers import vanilla_payoff_graph
+        return vanilla_payoff_graph(
+            builder, phase, values, builder.tensor(self.strike), self.option_type,
             self.smoothing_eps if self.requires_fuzzy_logic else None, self.smoothing_type,
-        ))
+        )
 
-    def build_analytical_graph(self, builder, trade_index, phase, valuation, dependencies, date):
+    def build_analytical_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                                valuation: "AnalyticalValuation", dependencies: tuple[NodeHandle, ...],
+                                date: float | None) -> NodeHandle:
         from graph.valuation import AnalyticalValueNode, VanillaAnalyticalFormula
         return builder.register(AnalyticalValueNode(
             phase, dependencies + (builder.tensor(self.strike), builder.tensor(self.exercise_date)),

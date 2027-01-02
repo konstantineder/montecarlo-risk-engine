@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 from typing import Sequence
 
@@ -60,22 +67,33 @@ class AsianOption(Product):
         average = AsianOption._average_paths(spots, self.averaging_type)
         return AsianOption._payoff_from_average(average, self.strike, self.option_type)
 
-    def build_payoff_graph(self, builder, trade_index, phase, average):
-        from graph.nodes import VanillaPayoffNode
-        return builder.register(VanillaPayoffNode(
-            phase, (average, builder.tensor(self.strike)), self.option_type,
-        ))
+    def build_payoff_graph(self, builder: "ProductGraphBuilder", trade_index: int,
+                           phase: Phase, average: NodeHandle) -> NodeHandle:
+        from products.graph_helpers import vanilla_payoff_graph
+        return vanilla_payoff_graph(
+            builder, phase, average, builder.tensor(self.strike), self.option_type,
+        )
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         spots = tuple(builder.spot(phase, self.get_asset_id(), float(date))
                       for date in self.modeling_timeline)
         # Preserve the established monitoring-grid numeraire convention for numerical parity.
         payment_date = float(self.modeling_timeline[len(self.product_timeline) - 1])
         numeraire = builder.numeraire(phase, payment_date)
-        return builder.build_asian_event(
-            trade_index, phase, state, spots, numeraire,
-            self.averaging_type == AsianAveragingType.GEOMETRIC,
-        )
+        from graph.nodes import AddNode, ConcatNode, ExpNode, LogNode, MeanNode
+        from products.graph_helpers import discounted_event
+        paths = builder.register(ConcatNode(phase, spots, dim=1))
+        if self.averaging_type == AsianAveragingType.GEOMETRIC:
+            floor = builder.tensor(torch.tensor(1e-10, dtype=FLOAT, device=device))
+            shifted = builder.register(AddNode(phase, (paths, floor)))
+            logs = builder.register(LogNode(phase, (shifted,)))
+            mean = builder.register(MeanNode(phase, (logs,), dim=1, keepdim=True))
+            average = builder.register(ExpNode(phase, (mean,)))
+        else:
+            average = builder.register(MeanNode(phase, (paths,), dim=1, keepdim=True))
+        payoff = self.build_payoff_graph(builder, trade_index, phase, average)
+        return discounted_event(builder, phase, state, payoff, numeraire)
 
     def compute_pv_analytically(self, model: Model) -> torch.Tensor:
         raise NotImplementedError("Analytical Asian pricing is not implemented for this product.")

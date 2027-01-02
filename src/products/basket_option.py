@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 from collections import defaultdict
 from typing import Tuple
@@ -58,14 +65,24 @@ class BasketOption(Product):
 
         return payoff_classical-payoff_reduction+correction_term
 
-    def build_payoff_graph(self, builder, trade_index, phase, values):
+    def build_payoff_graph(self, builder: "ProductGraphBuilder", trade_index: int,
+                           phase: Phase, values: NodeHandle) -> NodeHandle:
         from graph.core import Phase
-        from graph.nodes import AddNode, BasketAverageNode, GeometricBasketValueNode, SubtractNode, VanillaPayoffNode
+        from graph.nodes import AddNode, ExpNode, GeometricBasketValueNode, LogNode, MultiplyNode, SubtractNode, SumNode
+        from products.graph_helpers import vanilla_payoff_graph
         weights, strike = builder.tensor(self.weights), builder.tensor(self.strike)
 
         def payoff(geometric):
-            average = builder.register(BasketAverageNode(phase, (values, weights), geometric))
-            return builder.register(VanillaPayoffNode(phase, (average, strike), self.option_type))
+            components = values
+            if geometric:
+                floor = builder.tensor(torch.tensor(1e-10, dtype=FLOAT, device=device))
+                shifted = builder.register(AddNode(phase, (components, floor)))
+                components = builder.register(LogNode(phase, (shifted,)))
+            weighted = builder.register(MultiplyNode(phase, (components, weights)))
+            average = builder.register(SumNode(phase, (weighted,), dim=1, keepdim=True))
+            if geometric:
+                average = builder.register(ExpNode(phase, (average,)))
+            return vanilla_payoff_graph(builder, phase, average, strike, self.option_type)
 
         classical = payoff(self.basket_option_type == BasketOptionType.GEOMETRIC)
         if not self.use_variation_reduction:
@@ -77,11 +94,15 @@ class BasketOption(Product):
         difference = builder.register(SubtractNode(phase, (classical, reduction)))
         return builder.register(AddNode(phase, (difference, correction)))
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         date = float(self.product_timeline[event_index])
         spots = tuple(builder.spot(phase, asset, date) for asset in self.asset_ids)
-        return builder.build_terminal_event(trade_index, phase, state, spots,
-                                            builder.numeraire(phase, date), stack=True)
+        from graph.nodes import ConcatNode
+        from products.graph_helpers import discounted_event
+        values = builder.register(ConcatNode(phase, spots, dim=1))
+        payoff = self.build_payoff_graph(builder, trade_index, phase, values)
+        return discounted_event(builder, phase, state, payoff, builder.numeraire(phase, date))
 
     def compute_pv_analytically(self, model):
         return geometric_basket_price(model, self.maturity, self.strike, self.weights, self.option_type)

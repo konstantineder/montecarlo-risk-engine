@@ -10,8 +10,8 @@ import torch
 from common.enums import SimulationScheme, ValuationMode
 from controller.controller import SimulationController
 from graph.core import GraphBuilder, GraphExecutor, Phase
-from graph.inputs import ConstantNode, InputGraph, ParameterNode, RandomStreamNode
-from graph.nodes import MultiplicityNode, VanillaPayoffNode, RegressionNode, BrownianBridgePayoffNode
+from graph.inputs import ConstantNode, GraphInputBuilder, ParameterNode, RandomStreamNode
+from graph.nodes import MultiplicityNode, MaximumNode, RegressionNode, BrownianBridgePayoffNode, SubtractNode
 from graph.program import compile_program
 from graph.structural_keys import constant_key
 from metrics.epe_metric import EPEMetric
@@ -95,7 +95,7 @@ def test_identical_trade_subgraphs_share_pre_regressions_and_main_values():
     shared_counts = scheduled_counts(shared)
     separate_counts = scheduled_counts(separate)
     assert shared_counts[RegressionNode] < separate_counts[RegressionNode]
-    assert shared_counts[VanillaPayoffNode] < separate_counts[VanillaPayoffNode]
+    assert shared_counts[MaximumNode] < separate_counts[MaximumNode]
     assert shared_counts[MultiplicityNode] > 0
     assert len(shared.graph.schedule) < len(separate.graph.schedule)
 
@@ -141,7 +141,7 @@ def test_equal_leaf_tensor_values_do_not_merge_independent_contract_adjoints():
     assert program.trades[0].cashflows != program.trades[1].cashflows
     context = bindings.new_context(sc)
     GraphExecutor().execute(program.graph, context)
-    value = context.values.get(program.metric_outputs[0][0])[0][0]
+    value = context.values.get(program.metric_outputs[0][0].value).reshape(())
     gradients = torch.autograd.grad(value, (first.strike, second.strike))
     assert gradients[0].abs().item() > 0.
     torch.testing.assert_close(*gradients)
@@ -279,18 +279,23 @@ def test_shared_lsm_exercise_policy_preserves_pathwise_results_and_aad(factory):
 
 def test_registry_recursively_interns_operations_using_only_handles():
     builder = GraphBuilder()
-    inputs = InputGraph(builder)
+    inputs = GraphInputBuilder(builder)
     spot = inputs.tensor(torch.tensor([110.]))
     strike1 = inputs.tensor(torch.tensor([100.]))
     strike2 = inputs.tensor(torch.tensor([100.]))
     assert strike1 == strike2
     assert isinstance(builder.registry.nodes[strike1.index], ConstantNode)
 
-    first = builder.register(VanillaPayoffNode(Phase.MAIN, (spot, strike1), OptionType.CALL))
-    second = builder.register(VanillaPayoffNode(Phase.MAIN, (spot, strike2), OptionType.CALL))
+    zero = inputs.tensor(torch.tensor(0.))
+    call1 = builder.register(SubtractNode(Phase.MAIN, (spot, strike1)))
+    call2 = builder.register(SubtractNode(Phase.MAIN, (spot, strike2)))
+    first = builder.register(MaximumNode(Phase.MAIN, (call1, zero)))
+    second = builder.register(MaximumNode(Phase.MAIN, (call2, zero)))
     assert first == second
-    assert first != builder.register(VanillaPayoffNode(Phase.PRE, (spot, strike2), OptionType.CALL))
-    assert first != builder.register(VanillaPayoffNode(Phase.MAIN, (spot, strike2), OptionType.PUT))
+    pre = builder.register(SubtractNode(Phase.PRE, (spot, strike2)))
+    put = builder.register(SubtractNode(Phase.MAIN, (strike2, spot)))
+    assert first != builder.register(MaximumNode(Phase.PRE, (pre, zero)))
+    assert first != builder.register(MaximumNode(Phase.MAIN, (put, zero)))
 
     shared = torch.tensor([100.], requires_grad=True)
     param = inputs.tensor(shared)

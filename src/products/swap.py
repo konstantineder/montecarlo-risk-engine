@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 from products.bond import Bond
 from collections import defaultdict
@@ -61,14 +68,16 @@ class InterestRateSwap(Product):
 
         self.regression_timeline = torch.tensor([], dtype=FLOAT, device=device)
 
-    def build_underlying_graph(self, builder, phase, observation_date):
+    def build_underlying_graph(self, builder: "ProductGraphBuilder", phase: Phase,
+                               observation_date: float) -> NodeHandle:
         from graph.nodes import SubtractNode
         fixed = self.fixed_leg.build_underlying_graph(builder, phase, observation_date)
         floating = self.floating_leg.build_underlying_graph(builder, phase, observation_date)
         dependencies = (floating, fixed) if self.irs_type == IRSType.PAYER else (fixed, floating)
         return builder.register(SubtractNode(phase, dependencies))
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         from graph.nodes import EventResultNode, SubtractNode, ZeroNode
         time = self.modeling_timeline[event_index]
 

@@ -34,8 +34,10 @@ class SimulationController:
         *,
         exposure_valuation_mode: ValuationMode | None = None,
         enable_graph_cse: bool = True,
+        enable_regression_batching: bool = True,
     ):  
         self.enable_graph_cse = enable_graph_cse
+        self.enable_regression_batching = enable_regression_batching
         self.valuation_mode = ValuationMode(valuation_mode)
         self._exposure_valuation_mode = (None if exposure_valuation_mode is None
                                          else ValuationMode(exposure_valuation_mode))
@@ -269,8 +271,12 @@ class SimulationController:
             GraphExecutor().execute(program.graph, context)
 
         self._observe_graph_result(program, context)
+        # Keep the public result format: one (value, MC error) pair per date.
         results = [
-            [context.values.get(handle) for handle in group]
+            [list(zip(
+                context.values.get(output.value).reshape(-1),
+                context.values.get(output.mc_error).reshape(-1),
+            )) for output in group]
             for group in program.metric_outputs
         ]
         return self._build_simulation_results(results)

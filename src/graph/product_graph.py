@@ -1,15 +1,22 @@
 """Build the backward PRE and chronological MAIN DAG for a product."""
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Sequence
 
-from graph.core import NodeHandle, Phase
+import torch
+
+from graph.core import GraphBuilder, Node, NodeHandle, Phase
+from graph.inputs import GraphInputBuilder
+from graph.model_requests import ModelRequestBuilder
 from graph.nodes import (
-    AddNode, CashflowColumnNode, ContinuationNode, DiscountNode, EventResultNode,
-    InitialStateNode, PathAverageNode, PathMatrixNode, RegressionBasisNode, RegressionNode,
-    RegressionTargetNode, StackNode, TupleItemNode, ZeroNode,
-    DiscreteExerciseNode,
+    AddNode, ContinuationNode, DivideNode, InitialStateNode, MultiplyNode,
+    RegressionBasisNode, RegressionNode, StackNode, TupleItemNode, ZeroNode,
 )
 from graph.valuation import AnalyticalPV, AnalyticalExposure, ValuationMode
 from common.enums import ModelRequestType
+
+if TYPE_CHECKING:
+    from controller.controller import SimulationController
+    from products.product import Product
 
 @dataclass(frozen=True)
 class ProductOutputs:
@@ -19,79 +26,48 @@ class ProductOutputs:
     events: tuple[NodeHandle, ...]
 
 class ProductGraphBuilder:
-    def __init__(self, controller, products, registry):
+    def __init__(self, controller: "SimulationController", products: Sequence["Product"],
+                 registry: GraphBuilder, inputs: GraphInputBuilder, requests: ModelRequestBuilder) -> None:
         self.controller = controller
         self.products = products
         self.registry = registry
         self.plan = controller.execution_plan
         self.regression_degree = controller.regression_function.get_degree()
-        self.inputs = registry.inputs
+        self.inputs = inputs
+        self.requests = requests
 
-    def model_request(self, phase, request_type: ModelRequestType, asset_id, date, **terms):
-        return self.registry.model_request(phase, request_type, asset_id, date, **terms)
+    def model_request(self, phase: Phase, request_type: ModelRequestType, asset_id: str | None,
+                      date: float, *, time1: float | None = None, time2: float | None = None,
+                      request_id: int | None = None) -> NodeHandle:
+        return self.requests.model_request(phase, request_type, asset_id, date,
+                                           time1=time1, time2=time2, request_id=request_id)
 
-    def spot(self, phase, asset_id, date):
-        return self.registry.spot(phase, asset_id, date)
+    def spot(self, phase: Phase, asset_id: str | None, date: float) -> NodeHandle:
+        return self.requests.spot(phase, asset_id, date)
 
-    def numeraire(self, phase, date):
-        return self.registry.numeraire(phase, date)
+    def numeraire(self, phase: Phase, date: float) -> NodeHandle:
+        return self.requests.numeraire(phase, date)
 
-    def tensor(self, tensor):
-        return self.registry.tensor(tensor)
+    def tensor(self, tensor: torch.Tensor) -> NodeHandle:
+        return self.inputs.tensor(tensor)
 
-    def _initial_state(self, trade, phase, all_states=False):
+    def _initial_state(self, trade: int, phase: Phase, all_states: bool = False) -> NodeHandle:
         product = self.products[trade]
         return self.register(InitialStateNode(
             phase, num_states=product.get_num_states(), dtype=product.get_state_dtype(),
             initial_state=0 if all_states else product.get_initial_state(), all_states=all_states,
         ))
 
-    def _lookup_state(self, trade, phase, values, state, squeeze=False):
+    def _lookup_state(self, trade: int, phase: Phase, values: NodeHandle, state: NodeHandle) -> NodeHandle:
         return self.products[trade].build_state_lookup_graph(
-            self, trade, phase, values, state, squeeze
+            self, trade, phase, values, state
         )
 
-    def register(self, node):
+    def register(self, node: Node) -> NodeHandle:
         return self.registry.register(node)
 
-    def build_european_event(self, trade, phase, state):
-        product = self.products[trade]
-        date = self.plan.trades[trade].event_dates[0]
-        spot = product.underlying.build_underlying_graph(self, phase, date)
-        numeraire = self.numeraire(phase, date)
-        payoff = product.build_payoff_graph(self, trade, phase, spot)
-        return self._discounted_payoff_event(phase, state, payoff, numeraire)
-
-    def _discounted_payoff_event(self, phase, state, payoff, numeraire):
-        cashflows = self.register(DiscountNode(phase, (payoff, numeraire), column=True))
-        return self.register(EventResultNode(phase, (state, cashflows)))
-
-    def build_terminal_event(self, trade, phase, state, spots, numeraire, stack=False):
-        values = self.register(PathMatrixNode(phase, spots)) if stack else spots[0]
-        payoff = self.products[trade].build_payoff_graph(self, trade, phase, values)
-        return self._discounted_payoff_event(phase, state, payoff, numeraire)
-
-    def build_asian_event(self, trade, phase, state, spots, numeraire, geometric):
-        paths = self.register(PathMatrixNode(phase, spots))
-        average = self.register(PathAverageNode(phase, (paths,), geometric))
-        payoff = self.products[trade].build_payoff_graph(self, trade, phase, average)
-        return self._discounted_payoff_event(phase, state, payoff, numeraire)
-
-    def build_discrete_exercise_event(self, product, phase, event, state, coefficients,
-                                      strike, option_type, *, underlying, compare_exercised_continuation=False):
-        date = float(product.product_timeline[event])
-        spot = underlying.build_underlying_graph(self, phase, date)
-        numeraire = self.numeraire(phase, date)
-        dependencies = (state, spot, numeraire, self.tensor(strike))
-        if coefficients is not None:
-            explanatory = self.spot(phase, product.get_asset_id(), date)
-            basis = self.register(RegressionBasisNode(phase, (explanatory,)))
-            dependencies += (basis, coefficients)
-        return self.register(DiscreteExerciseNode(
-            phase, dependencies, option_type, compare_exercised_continuation,
-        ))
-
-    def _event(self, trade, phase, event, state, coefficients):
+    def _event(self, trade: int, phase: Phase, event: int, state: NodeHandle,
+               coefficients: NodeHandle | None) -> tuple[NodeHandle, NodeHandle, NodeHandle]:
         transition = self.products[trade].build_event_graph(
             self, trade, phase, event, state, coefficients
         )
@@ -99,11 +75,11 @@ class ProductGraphBuilder:
         cashflows = self.register(TupleItemNode(phase, (transition,), 1))
         return transition, next_state, cashflows
 
-    def _market_inputs(self, trade, phase, date):
+    def _market_inputs(self, trade: int, phase: Phase, date: float) -> tuple[NodeHandle, NodeHandle]:
         asset = self.products[trade].get_asset_id()
         return self.spot(phase, asset, date), self.numeraire(phase, date)
 
-    def _fit_coefficients(self, trade):
+    def _fit_coefficients(self, trade: int) -> tuple[dict[float, NodeHandle], dict[float, NodeHandle]]:
         """Stitch together cached future cashflows using hypothetical states.
 
         Each backward window consumes already-fitted future exercise coefficients;
@@ -112,10 +88,11 @@ class ProductGraphBuilder:
         product = self.products[trade]
         n_states = product.get_num_states()
         phase = Phase.PRE
-        exercise_fits, exposure_fits = {}, {}
+        exercise_fits: dict[float, NodeHandle] = {}
+        exposure_fits: dict[float, NodeHandle] = {}
         last_event = len(product.product_timeline)
         zero = self.register(ZeroNode(phase, shape=(n_states,), use_default_dtype=True))
-        tails = {last_event: zero}
+        tails: dict[int, NodeHandle] = {last_event: zero}
         exercise_dates = set(product.regression_timeline.tolist())
         events = self.plan.trades[trade].event_dates
 
@@ -133,7 +110,7 @@ class ProductGraphBuilder:
 
             spot, numeraire = self._market_inputs(trade, Phase.PRE, step.date)
             basis = self.register(RegressionBasisNode(phase, (spot,)))
-            target = self.register(RegressionTargetNode(phase, (tails[step.next_event], numeraire)))
+            target = self.register(MultiplyNode(phase, (numeraire, tails[step.next_event])))
             fit = self.register(RegressionNode(phase, (basis, target)))
             if step.date in exercise_dates:
                 exercise_fits[step.date] = fit
@@ -141,7 +118,7 @@ class ProductGraphBuilder:
                 exposure_fits[step.date] = fit
         return exercise_fits, exposure_fits
 
-    def _valuation_policy(self, trade):
+    def _valuation_policy(self, trade: int) -> tuple[bool, bool]:
         product = self.products[trade]
         controller = self.controller
         analytic_pv = controller.uses_analytical_pv(product)
@@ -153,7 +130,7 @@ class ProductGraphBuilder:
                 raise ValueError(f"No analytical PV available for {product.get_name()}.")
         return analytic_pv, analytic_exposure
 
-    def build_product(self, trade):
+    def build_product(self, trade: int) -> ProductOutputs:
         """Construct each position independently; the registry interns its operations."""
         product = self.products[trade]
         has_pv = self.controller.risk_metrics.requires_discounted_cashflows()
@@ -165,26 +142,26 @@ class ProductGraphBuilder:
         if pv is not None and not has_exposure:
             return ProductOutputs(None, None, pv, ())
 
-        exercise_fits, exposure_fits = {}, {}
+        exercise_fits: dict[float, NodeHandle] = {}
+        exposure_fits: dict[float, NodeHandle] = {}
         if len(product.regression_timeline) or (has_exposure and not analytic_exposure):
             exercise_fits, exposure_fits = self._fit_coefficients(trade)
 
         phase = Phase.MAIN
         state = self._initial_state(trade, phase)
-        cashflows = self.register(ZeroNode(phase))
+        cashflows = self.register(ZeroNode(phase, shape=(1,)))
         events = self.plan.trades[trade].event_dates
         event_handles = []
         next_event = 0
 
-        def advance(end_index):
+        def advance(end_index: int) -> None:
             nonlocal state, cashflows, next_event
             while next_event < end_index:
                 transition, state, event_cashflows = self._event(
                     trade, phase, next_event, state, exercise_fits.get(events[next_event])
                 )
                 event_handles.append(transition)
-                column = self.register(CashflowColumnNode(phase, (event_cashflows,)))
-                cashflows = self.register(AddNode(phase, (cashflows, column)))
+                cashflows = self.register(AddNode(phase, (cashflows, event_cashflows)))
                 next_event += 1
 
         exposures = []
@@ -204,13 +181,13 @@ class ProductGraphBuilder:
                         ))
                     basis = self.register(RegressionBasisNode(phase, (spot,)))
                     continuation = self.register(ContinuationNode(phase, (basis, fit)))
-                    realized = self._lookup_state(trade, phase, continuation, state, squeeze=True)
-                    value = self.register(DiscountNode(phase, (realized, numeraire)))
+                    realized = self._lookup_state(trade, phase, continuation, state)
+                    value = self.register(DivideNode(phase, (realized, numeraire)))
                 exposures.append(value)
         if has_pv and pv is None:
             advance(len(events))
         profile = (
             self.register(StackNode(phase, tuple(exposures))) if exposures
-            else self.register(ZeroNode(phase, shape=(0,), path_axis=1))
+            else self.register(ZeroNode(phase, shape=(0, 1), path_axis=1))
         )
         return ProductOutputs(cashflows, profile, pv, tuple(event_handles))

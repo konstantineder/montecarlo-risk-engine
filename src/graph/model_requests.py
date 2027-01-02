@@ -1,9 +1,14 @@
 """Model quantities are ordinary immutable nodes in the valuation graph."""
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Sequence
+
+import torch
 
 from common.enums import ModelRequestType
 from graph.core import GraphBuilder, Node, NodeHandle, Phase
-from graph.inputs import InputGraph
+
+if TYPE_CHECKING:
+    from execution.context import RunContext
 
 
 @dataclass(frozen=True)
@@ -15,26 +20,30 @@ class ModelRequestNode(Node):
     time2: float | None = None
     request_id: int | None = None
 
-    def evaluate(self, inputs, context):
+    def evaluate(self, inputs: tuple[()], context: "RunContext") -> torch.Tensor:
         state = context.get_paths(self.phase)[:, self.time_index]
-        return context.model.resolve_request(self, self.asset_id, state)
+        value = context.model.resolve_request(self, self.asset_id, state)
+        n_paths = state.shape[0]
+        # Deterministic requests may return a scalar rather than one value per
+        # path. Give both cases the same column layout, without copying paths.
+        if value.numel() == 1:
+            return value.reshape(1, 1).expand(n_paths, 1)
+        if value.shape not in ((n_paths,), (n_paths, 1)):
+            raise ValueError(f"{self.request_type.name} must return one value per path, got {value.shape}")
+        return value.reshape(n_paths, 1)
 
 
-class ValuationGraphBuilder(GraphBuilder):
-    """One registry for model quantities, inputs and all other operations."""
+class ModelRequestBuilder:
+    """Register model requests in the shared graph, not in a separate registry."""
 
-    def __init__(self, simulation_dates, *, deduplicate=True):
-        super().__init__(deduplicate=deduplicate)
+    def __init__(self, builder: GraphBuilder, simulation_dates: Sequence[float]) -> None:
+        self.builder = builder
         self.date_indices = {float(date): index for index, date in enumerate(simulation_dates)}
-        self.inputs = InputGraph(self)
-
-    def tensor(self, tensor) -> NodeHandle:
-        return self.inputs.tensor(tensor)
 
     def model_request(self, phase: Phase, request_type: ModelRequestType, asset_id: str | None,
                       date: float, *, time1: float | None = None, time2: float | None = None,
                       request_id: int | None = None) -> NodeHandle:
-        return self.register(ModelRequestNode(
+        return self.builder.register(ModelRequestNode(
             phase=phase,
             time_index=self.date_indices[float(date)],
             asset_id=asset_id,

@@ -1,5 +1,9 @@
 from enum import Enum
-from common.packages import *
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+    from products.netting_set import NettingSet
 
 
 class MetricType(Enum):
@@ -18,43 +22,22 @@ class PathwisePrimitive(Enum):
 
 
 class Metric:
-    """Base class for reductions of explicitly constructed graph inputs."""
+    """Declare metric requirements and construct a numerical subgraph."""
 
-    def __init__(self, metric_type):
+    def __init__(self, metric_type: MetricType) -> None:
         self.metric_type = metric_type
 
     def get_requirements(self) -> frozenset[PathwisePrimitive]:
         return frozenset({PathwisePrimitive.EXPOSURE_PROFILES})
 
-    def applies_to(self, netting_set) -> bool:
+    def applies_to(self, netting_set: "NettingSet") -> bool:
         return True
 
-    def build_graph(self, builder, metric_index, netting_set_index, inputs):
-        return builder.build_metric(metric_index, netting_set_index, inputs)
-
-    def build_model_inputs(self, builder, reporting_dates):
-        """Register additional model quantities and return their ordered node handles."""
-        return ()
-
-    def evaluate_graph(self, *, cfs, exposures, analytical_value, has_pathwise_pv,
-                       model_inputs, netting_set, model):
-        return self.evaluate_numerically(
-            cfs=cfs, exposures=list(exposures), model_inputs=model_inputs,
-            netting_set=netting_set, model=model,
-        )
-
-    def _compute_mc_mean_and_error(self, values: torch.Tensor):
-        num_paths = values.shape[0]
-        mean = values.mean()
-        sigma = values.std(unbiased=True)
-        mc_error = sigma / torch.sqrt(torch.tensor(num_paths, dtype=FLOAT, device=device))
-        return mean, mc_error
+    def build_graph(self, builder: "MetricGraphBuilder", inputs: "NettingOutputs") -> "MetricOutputs":
+        raise NotImplementedError("Metric graph not implemented.")
 
     def get_counterparty_ids(self) -> list[str] | None:
         return None
 
     def get_name(self) -> str:
         return self.metric_type.name.lower()
-
-    def evaluate_numerically(self, **kwargs):
-        raise NotImplementedError("Metric reduction not implemented.")

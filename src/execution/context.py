@@ -1,22 +1,34 @@
 """A fresh context owns all path, regression and graph values for one run."""
 from copy import copy, deepcopy
 from dataclasses import dataclass, field
+from typing import Any, TYPE_CHECKING, TypeVar
+
+import numpy as np
 import torch
 
 from engine.engine import MonteCarloEngine
 from graph.core import Phase, ValueStore
 
+if TYPE_CHECKING:
+    from controller.controller import SimulationController
+    from maths.regression import RegressionFunction
+    from metrics.metric import Metric
+    from models.model import Model
+    from products.netting_set import NettingSet
 
-def clone_contracts(value, *, snapshot_constants=False):
+T = TypeVar("T")
+
+
+def clone_contracts(value: T, *, snapshot_constants: bool = False) -> T:
     """Clone contracts while preserving differentiable inputs.
 
     CSE keys describe a frozen contract configuration. Snapshot constant
     tensors at compilation so later mutations cannot invalidate shared nodes.
     """
-    memo = {}
-    seen = set()
+    memo: dict[int, Any] = {}
+    seen: set[int] = set()
 
-    def collect(obj):
+    def collect(obj: Any) -> None:
         if id(obj) in seen:
             return
         seen.add(id(obj))
@@ -37,7 +49,7 @@ def clone_contracts(value, *, snapshot_constants=False):
     return deepcopy(value, memo)
 
 
-def run_model(model):
+def run_model(model: "Model") -> "Model":
     """Share calibrated tensors, not the Cholesky/autograd cache."""
     instance = copy(model)
     instance._cholesky = {}
@@ -48,24 +60,25 @@ def run_model(model):
 
 @dataclass
 class RunContext:
-    controller: object
-    netting_sets: list
-    metrics: list
-    regression_function: object
-    parameters: tuple = ()
-    random_streams: tuple = ()
+    controller: "SimulationController"
+    netting_sets: list["NettingSet"]
+    metrics: list["Metric"]
+    regression_function: "RegressionFunction"
+    parameters: tuple[torch.Tensor, ...] = ()
+    random_streams: tuple[np.random.Generator, ...] = ()
     values: ValueStore = field(default_factory=ValueStore)
-    paths: dict = field(default_factory=dict)
+    paths: dict[Phase, torch.Tensor] = field(default_factory=dict)
+    model: "Model" = field(init=False)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self.model = run_model(self.controller.model)
 
-    def path_count(self, phase):
+    def path_count(self, phase: Phase) -> int:
         if phase == Phase.PRE:
             return self.controller.num_paths_presim
         return self.controller.num_paths_mainsim
 
-    def get_paths(self, phase):
+    def get_paths(self, phase: Phase) -> torch.Tensor:
         if phase not in self.paths:
             self.paths[phase] = MonteCarloEngine(
                 simulation_timeline=self.controller.simulation_timeline,

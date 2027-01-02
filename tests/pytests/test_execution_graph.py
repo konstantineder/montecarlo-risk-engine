@@ -2,6 +2,7 @@
 from context import *
 
 from dataclasses import dataclass
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -11,10 +12,13 @@ import torch
 from common.enums import SimulationScheme
 from controller.controller import SimulationController
 from engine.engine import MonteCarloEngine
-from graph.core import GraphCompiler, GraphExecutor, Node, NodeHandle, NodeRegistry, Phase
-from graph.nodes import PathAverageNode, RegressionNode, DiscreteExerciseNode
+from graph.core import GraphBuilder, GraphCompiler, GraphExecutor, Node, NodeHandle, NodeRegistry, Phase
+from graph.nodes import MeanNode, RegressionNode, DiscreteExerciseNode, ZeroNode
 from graph.program import compile_program
-from graph.model_requests import ModelRequestNode, ValuationGraphBuilder
+from graph.model_requests import ModelRequestNode, ModelRequestBuilder
+from graph.inputs import GraphInputBuilder
+from graph.metric_graph import MetricGraphBuilder, NettingOutputs
+from graph.product_graph import ProductGraphBuilder
 from graph.valuation import AnalyticalValueNode, ValuationMode
 from metrics.epe_metric import EPEMetric
 from metrics.pv_metric import PVMetric
@@ -83,7 +87,8 @@ def test_compiler_rejects_cycles_unknown_handles_and_phase_inversions():
 
 
 def test_model_request_identity_includes_phase_asset_time_type_and_id():
-    builder = ValuationGraphBuilder((0., 1.))
+    graph_builder = GraphBuilder()
+    builder = ModelRequestBuilder(graph_builder, (0., 1.))
     handle = builder.spot(Phase.MAIN, "x", 0.)
     assert isinstance(handle, NodeHandle)
     assert builder.spot(Phase.MAIN, "x", 0.) == handle
@@ -95,7 +100,7 @@ def test_model_request_identity_includes_phase_asset_time_type_and_id():
     a = builder.model_request(Phase.MAIN, ModelRequestType.FORWARD_RATE, "x", 0., time1=0., time2=1.)
     b = builder.model_request(Phase.MAIN, ModelRequestType.FORWARD_RATE, "x", 0., time1=0., time2=2.)
     assert a != b
-    no_cse = ValuationGraphBuilder((0.,), deduplicate=False)
+    no_cse = ModelRequestBuilder(GraphBuilder(deduplicate=False), (0.,))
     assert no_cse.spot(Phase.MAIN, "x", 0.) != no_cse.spot(Phase.MAIN, "x", 0.)
 
 
@@ -165,7 +170,7 @@ def test_mixed_analytical_and_mc_pv_uses_only_mc_variance():
 def test_asian_path_average_cse_is_independent_of_strike():
     trades = [AsianOption(0., 1., strike, 5, OptionType.CALL) for strike in (90., 110.)]
     program, _ = compile_program(controller(trades))
-    assert sum(isinstance(node, PathAverageNode) for node in program.graph.nodes) == 1
+    assert sum(isinstance(node, MeanNode) and node.dim == 1 for node in program.graph.nodes) == 1
 
 
 def test_reusable_plan_and_run_contexts_have_no_shared_coefficients():
@@ -175,8 +180,8 @@ def test_reusable_plan_and_run_contexts_have_no_shared_coefficients():
     first, second = bindings.new_context(sc), bindings.new_context(sc)
     GraphExecutor().execute(program.graph, first)
     GraphExecutor().execute(program.graph, second)
-    handle = program.metric_outputs[0][0]
-    torch.testing.assert_close(first.values.get(handle)[0][0], second.values.get(handle)[0][0])
+    handle = program.metric_outputs[0][0].value
+    torch.testing.assert_close(first.values.get(handle), second.values.get(handle))
     assert first.paths[Phase.PRE] is not second.paths[Phase.PRE]
     assert first.model._cholesky is not second.model._cholesky
     assert not hasattr(trade, "regression_coeffs")
@@ -249,17 +254,24 @@ def test_valuation_mode_switch_changes_both_pv_and_exposure_graphs():
 
 def test_cva_model_inputs_are_direct_shared_nodes_at_reporting_dates():
     from metrics.cva_metric import CVAMetric
-    builder = ValuationGraphBuilder((0., .25, .5, 1.))
+    graph_builder = GraphBuilder()
     dates = (0., .5, 1.)
-    first = CVAMetric("credit", .4).build_model_inputs(builder, dates)
-    second = CVAMetric("credit", .2).build_model_inputs(builder, dates)
-    assert first == second
-    assert len(builder.registry.nodes) == 4
-    survival, conditional = first[:2], first[2:]
-    assert [builder.registry.nodes[h.index].time_index for h in survival] == [0, 2]
-    assert [builder.registry.nodes[h.index].request_type for h in survival] == [ModelRequestType.SURVIVAL_PROBABILITY] * 2
-    assert [(builder.registry.nodes[h.index].time1, builder.registry.nodes[h.index].time2)
-            for h in conditional] == [(0., .5), (.5, 1.)]
+    requests = ModelRequestBuilder(graph_builder, (0., .25, .5, 1.))
+    builder = MetricGraphBuilder(
+        SimpleNamespace(execution_plan=SimpleNamespace(reporting_dates=dates)),
+        graph_builder, [], GraphInputBuilder(graph_builder), requests,
+    )
+    profile = graph_builder.register(ZeroNode(Phase.MAIN, shape=(len(dates), 1), path_axis=1))
+    inputs = NettingOutputs(profile, profile, profile, profile, False)
+    first = CVAMetric("credit", .4).build_graph(builder, inputs)
+    second = CVAMetric("credit", .2).build_graph(builder, inputs)
+    assert first != second
+    nodes = [node for node in graph_builder.registry.nodes if isinstance(node, ModelRequestNode)]
+    assert len(nodes) == 4
+    survival, conditional = nodes[:2], nodes[2:]
+    assert [node.time_index for node in survival] == [0, 2]
+    assert [node.request_type for node in survival] == [ModelRequestType.SURVIVAL_PROBABILITY] * 2
+    assert [(node.time1, node.time2) for node in conditional] == [(0., .5), (.5, 1.)]
 
 
 def test_swap_leg_requests_use_actual_observation_dates_for_unequal_tenors():
@@ -283,11 +295,15 @@ def test_swap_leg_requests_use_actual_observation_dates_for_unequal_tenors():
 
 def test_bond_underlying_is_a_subgraph_and_observation_date_is_part_of_identity():
     from products.bond import Bond
-    builder = ValuationGraphBuilder((0., .5))
+    graph_builder = GraphBuilder()
     bond = Bond(0., 2., 1., .5, fixed_rate=.03, asset_id="rate")
+    builder = ProductGraphBuilder(
+        controller([bond]), [bond], graph_builder, GraphInputBuilder(graph_builder),
+        ModelRequestBuilder(graph_builder, (0., .5)),
+    )
     first = bond.build_underlying_graph(builder, Phase.MAIN, 0.)
     assert first == bond.build_underlying_graph(builder, Phase.MAIN, 0.)
     assert first != bond.build_underlying_graph(builder, Phase.MAIN, .5)
-    requests = [node for node in builder.registry.nodes if isinstance(node, ModelRequestNode)]
+    requests = [node for node in graph_builder.registry.nodes if isinstance(node, ModelRequestNode)]
     assert {node.time_index for node in requests} == {0, 1}
     assert all(node.request_type == ModelRequestType.FORWARD_RATE for node in requests)

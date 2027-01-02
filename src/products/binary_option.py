@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 from maths.maths import FuzzyLogicSmoothingType
 from products.valuation_kernels import binary_payoff, binary_black_scholes_price
@@ -40,14 +47,21 @@ class BinaryOption(Product):
         return binary_payoff(spots, self.strike, self.payment_amount, self.option_type,
                              self.smoothing_eps, self._payoff_smoothing())
 
-    def build_payoff_graph(self, builder, trade_index, phase, values):
-        from graph.nodes import BinaryPayoffNode
-        return builder.register(BinaryPayoffNode(
-            phase, (values, builder.tensor(self.strike), builder.tensor(self.payment_amount)),
-            self.option_type, self.smoothing_eps, self._payoff_smoothing(),
+    def build_payoff_graph(self, builder: "ProductGraphBuilder", trade_index: int,
+                           phase: Phase, values: NodeHandle) -> NodeHandle:
+        from graph.nodes import SubtractNode, WhereNode
+        intrinsic = builder.register(SubtractNode(phase, (values, builder.tensor(self.strike))))
+        amount = builder.tensor(self.payment_amount)
+        zero = builder.tensor(torch.zeros((), dtype=FLOAT, device=device))
+        # Swapping branches preserves 1 - degree_of_truth for a put, including ties.
+        left, right = (amount, zero) if self.option_type == OptionType.CALL else (zero, amount)
+        return builder.register(WhereNode(
+            phase, (intrinsic, left, right), self.smoothing_eps, self._payoff_smoothing(),
         ))
 
-    def build_analytical_graph(self, builder, trade_index, phase, valuation, dependencies, date):
+    def build_analytical_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                                valuation: "AnalyticalValuation", dependencies: tuple[NodeHandle, ...],
+                                date: float | None) -> NodeHandle:
         from graph.valuation import AnalyticalValueNode, BinaryAnalyticalFormula
         return builder.register(AnalyticalValueNode(
             phase, (builder.tensor(self.maturity), builder.tensor(self.strike), builder.tensor(self.payment_amount)),
@@ -61,8 +75,11 @@ class BinaryOption(Product):
     def compute_pv_analytically(self, model):
         return binary_black_scholes_price(model, self.maturity, self.strike, self.payment_amount, self.option_type)
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         date = float(self.product_timeline[event_index])
         spot = builder.spot(phase, self.get_asset_id(), date)
         numeraire = builder.numeraire(phase, date)
-        return builder.build_terminal_event(trade_index, phase, state, (spot,), numeraire)
+        from products.graph_helpers import discounted_event
+        payoff = self.build_payoff_graph(builder, trade_index, phase, spot)
+        return discounted_event(builder, phase, state, payoff, numeraire)

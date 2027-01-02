@@ -1,11 +1,14 @@
-from metrics.metric import *
+from graph.core import Phase
+from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.nodes import SliceNode
+from metrics.metric import Metric, MetricType
+
 
 class CEMetric(Metric):
-    """Current Exposure Metric."""
-    def __init__(self):
-        super().__init__(metric_type=MetricType.CE)
+    def __init__(self) -> None:
+        super().__init__(MetricType.CE)
 
-
-    def evaluate_numerically(self, exposures: list[torch.Tensor], **kwargs) -> list[tuple[torch.Tensor, torch.Tensor]]:
-        current_exposures=torch.relu(exposures[0])
-        return [self._compute_mc_mean_and_error(current_exposures)]
+    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> MetricOutputs:
+        positive = builder.positive_part(inputs.unsecured_exposures)
+        first = builder.register(SliceNode(Phase.MAIN, (positive,), dim=0, stop=1))
+        return builder.mean_and_error(first, dim=1)

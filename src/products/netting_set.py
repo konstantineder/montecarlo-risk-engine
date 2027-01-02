@@ -80,7 +80,7 @@ class NettingSet:
         if netted_exposures.numel() == 0:
             return netted_exposures
 
-        before_start = (query_times < exposure_timeline[0]).unsqueeze(1)
+        before_start = (query_times < exposure_timeline[0]).reshape(-1, *([1] * (netted_exposures.ndim - 1)))
         num_dates = exposure_timeline.shape[0]
 
         if self.collateral_interpolation == "previous":
@@ -103,7 +103,7 @@ class NettingSet:
             denom > 0.0,
             (query_times - left_times) / denom,
             torch.zeros_like(query_times),
-        ).unsqueeze(1)
+        ).reshape(-1, *([1] * (netted_exposures.ndim - 1)))
         interpolated = left_values + weights * (right_values - left_values)
         return torch.where(before_start, torch.zeros_like(interpolated), interpolated)
 
@@ -127,7 +127,7 @@ class NettingSet:
         if not self.is_collateralized() or netted_exposures.numel() == 0:
             if metric_exposure_indices is not None:
                 return torch.zeros(
-                    (metric_exposure_indices.shape[0], netted_exposures.shape[1]),
+                    (metric_exposure_indices.shape[0], *netted_exposures.shape[1:]),
                     dtype=netted_exposures.dtype,
                     device=netted_exposures.device,
                 )

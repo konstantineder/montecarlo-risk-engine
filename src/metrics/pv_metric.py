@@ -1,20 +1,21 @@
-from metrics.metric import *
+from graph.core import Phase
+from graph.metric_graph import MetricGraphBuilder, MetricOutputs, NettingOutputs
+from graph.nodes import AddNode
+from metrics.metric import Metric, MetricType, PathwisePrimitive
+
 
 class PVMetric(Metric):
-    """Metric to compute present value."""
-    def __init__(self):
-        super().__init__(metric_type=MetricType.PV)
+    """PV combines deterministic analytical and pathwise MC contributions."""
 
-    def get_requirements(self):
+    def __init__(self) -> None:
+        super().__init__(MetricType.PV)
+
+    def get_requirements(self) -> frozenset[PathwisePrimitive]:
         return frozenset({PathwisePrimitive.DISCOUNTED_CASHFLOWS})
 
-    def evaluate_graph(self, *, cfs, analytical_value, has_pathwise_pv, **kwargs):
-        if has_pathwise_pv:
-            value, error = self._compute_mc_mean_and_error(cfs)
-        else:
-            value = error = torch.zeros_like(analytical_value)
-        return [(analytical_value + value, error)]
-
-
-    def evaluate_numerically(self, cfs: torch.Tensor, **kwargs) -> list[tuple[torch.Tensor, torch.Tensor]]:
-        return [self._compute_mc_mean_and_error(cfs)]
+    def build_graph(self, builder: MetricGraphBuilder, inputs: NettingOutputs) -> MetricOutputs:
+        if not inputs.has_pathwise_pv:
+            return MetricOutputs(inputs.analytical_pv, builder.scalar(0.0))
+        mc = builder.mean_and_error(inputs.cashflows, dim=0)
+        pv = builder.register(AddNode(Phase.MAIN, (inputs.analytical_pv, mc.value)))
+        return MetricOutputs(pv, mc.mc_error)

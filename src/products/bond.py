@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from common.enums import ModelRequestType
 from products.product import *
 
@@ -46,26 +53,27 @@ class Bond(Product):
                     builder.register(TupleItemNode(phase, (timeline,), index - 1)))
         return builder.register(SubtractNode(phase, (date, previous)))
 
-    def build_cashflow_graph(self, builder, phase, event):
-        from graph.nodes import CouponNode, DiscountNode
+    def build_cashflow_graph(self, builder: "ProductGraphBuilder", phase: Phase, event: int) -> NodeHandle:
+        from graph.nodes import AddNode, DivideNode, MultiplyNode
         date = float(self.payment_dates[event])
         numeraire = builder.numeraire(phase, date)
         rate = (builder.tensor(self.fixed_rate) if self.fixed_rate is not None else
                 builder.model_request(phase, ModelRequestType.LIBOR_RATE, self.get_asset_id(), date,
                                       time1=self.reset_dates[event], time2=date))
         accrual = self._graph_accrual(builder, phase, event, self.payment_dates, self.startdate)
-        dependencies = (rate, accrual)
+        cashflow = builder.register(MultiplyNode(phase, (rate, accrual)))
         if self.pays_notional and event == len(self.payment_dates) - 1:
-            dependencies += (builder.tensor(self.notional),)
-        cashflow = builder.register(CouponNode(phase, dependencies))
-        return builder.register(DiscountNode(phase, (cashflow, numeraire), column=True))
+            cashflow = builder.register(AddNode(phase, (cashflow, builder.tensor(self.notional))))
+        return builder.register(DivideNode(phase, (cashflow, numeraire)))
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         from graph.nodes import EventResultNode
         cashflow = self.build_cashflow_graph(builder, phase, event_index)
         return builder.register(EventResultNode(phase, (state, cashflow)))
 
-    def build_underlying_graph(self, builder, phase, observation_date):
+    def build_underlying_graph(self, builder: "ProductGraphBuilder", phase: Phase,
+                               observation_date: float) -> NodeHandle:
         from graph.nodes import FixedBondValueNode, FloatingBondValueNode
         # As in the previous underlying implementation, create the remaining
         # schedule from the observation date, rather than the original start.

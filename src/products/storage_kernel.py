@@ -34,7 +34,7 @@ class StorageStep:
         )
         states = tuple(torch.zeros_like(v) if scale == 0.0 else (v - next_min) * scale for v in volumes)
         inj_delta, no_delta, wd_delta = (v - volume for v in volumes)
-        spot = spot.unsqueeze(1).expand_as(state)
+        spot = spot.expand_as(state)
         inj_price, wd_price = spot + self.injection_cost, spot - self.withdrawal_cost
         payoffs = (
             -inj_delta * inj_price,
@@ -53,7 +53,7 @@ class StorageStep:
         best_action = torch.argmax(action_values, dim=2, keepdim=True)
         next_state = torch.gather(torch.stack(states, dim=2), 2, best_action).squeeze(2)
         cashflows = torch.gather(torch.stack(payoffs, dim=2), 2, best_action).squeeze(2)
-        return next_state, cashflows / numeraire.unsqueeze(1).expand_as(state)
+        return next_state, cashflows / numeraire.expand_as(state)
 
 
 def interpolate_state_values(values, state, num_states):

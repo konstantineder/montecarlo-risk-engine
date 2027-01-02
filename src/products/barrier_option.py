@@ -1,3 +1,10 @@
+from typing import TYPE_CHECKING
+from graph.core import NodeHandle, Phase
+
+if TYPE_CHECKING:
+    from graph.product_graph import ProductGraphBuilder
+    from graph.valuation import AnalyticalValuation
+
 from products.product import *
 from maths.maths import compute_degree_of_truth
 import numpy as np
@@ -289,7 +296,8 @@ class BarrierOption(Product):
             else:
                 return NotImplementedError(f"Analytical method for {self.barrier_option_type1} not yet implemented")
 
-    def build_payoff_graph(self, builder, trade_index, phase, values):
+    def build_payoff_graph(self, builder: "ProductGraphBuilder", trade_index: int,
+                           phase: Phase, values: NodeHandle) -> NodeHandle:
         from graph.nodes import BarrierPayoffNode, BrownianBridgePayoffNode
         if self.use_brownian_bridge:
             dependencies = (values, builder.tensor(self.maturity), builder.tensor(self.strike),
@@ -304,13 +312,15 @@ class BarrierOption(Product):
             phase, dependencies, self.option_type, self.barrier_option_type1, self.barrier_option_type2,
         ))
 
-    def build_event_graph(self, builder, trade_index, phase, event_index, state, coefficients):
+    def build_event_graph(self, builder: "ProductGraphBuilder", trade_index: int, phase: Phase,
+                          event_index: int, state: NodeHandle, coefficients: NodeHandle | None) -> NodeHandle:
         spots = tuple(builder.spot(phase, self.get_asset_id(), float(date))
                       for date in self.modeling_timeline)
         # Preserve the established monitoring-grid numeraire convention for numerical parity.
         payment_date = float(self.modeling_timeline[len(self.product_timeline) - 1])
         numeraire = builder.numeraire(phase, payment_date)
-        return builder.build_terminal_event(
-            trade_index, phase, state, spots, numeraire,
-            stack=True,
-        )
+        from graph.nodes import ConcatNode
+        from products.graph_helpers import discounted_event
+        values = builder.register(ConcatNode(phase, spots, dim=1))
+        payoff = self.build_payoff_graph(builder, trade_index, phase, values)
+        return discounted_event(builder, phase, state, payoff, numeraire)

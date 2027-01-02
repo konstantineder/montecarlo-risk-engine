@@ -71,7 +71,7 @@ def discrete_exercise_step(spot, strike, option_type, state, numeraire, basis, c
                            *, compare_exercised_continuation):
     """One LSM exercise decision over (paths, hypothetical states)."""
     sign = 1.0 if option_type == OptionType.CALL else -1.0
-    immediate = torch.clamp(sign * (spot.unsqueeze(1) - strike), min=0.0).expand_as(state)
+    immediate = torch.clamp(sign * (spot - strike), min=0.0).expand_as(state)
     exercised_state = torch.where(state > 0, state - 1, state)
 
     def continuation(at_state):
@@ -85,4 +85,4 @@ def discrete_exercise_step(spot, strike, option_type, state, numeraire, basis, c
         exercise_value = exercise_value + continuation(exercised_state)
     should_exercise = (exercise_value > not_exercised) & (state > 0)
     return (torch.where(should_exercise, exercised_state, state),
-            immediate * should_exercise.to(dtype=FLOAT) / numeraire.unsqueeze(1))
+            immediate * should_exercise.to(dtype=FLOAT) / numeraire)
